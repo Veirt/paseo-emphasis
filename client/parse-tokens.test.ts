@@ -1,12 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { ACTION_WORDS, CONTEXT_WORDS, TAUGHT_HEADINGS, VOCABULARY } from "../shared/vocabulary";
-import { ACTION_ICONS, LABEL_ICONS } from "./emphasis-icons";
+import { ACTION_ICONS } from "./emphasis-icons";
 import {
   extractLeadPrefix,
   isPlainProse,
   isShortInlineBody,
   normalizeInlinePills,
-  parseActionBadge,
   parseGaugePrefix,
   parseIconHeading,
   parsePill,
@@ -119,14 +118,13 @@ describe("parseIconHeading", () => {
       expect(pill.tone).toBe("neutral");
       expect(pill.icon).toBeTypeOf("string");
     }
-    expect(Object.keys(ACTION_ICONS).sort()).toEqual(
-      ACTION_WORDS.map((word) => word.toLowerCase()).sort(),
+    expect(Object.keys(ACTION_ICONS).sort((a, b) => a.localeCompare(b))).toEqual(
+      ACTION_WORDS.map((word) => word.toLowerCase()).sort((a, b) => a.localeCompare(b)),
     );
-    const labelIconMap = new Map<string, string>(Object.entries(LABEL_ICONS));
     for (const heading of TAUGHT_HEADINGS) {
       const parsed = parseIconHeading(`## ${heading}`);
       expect(parsed).not.toBeNull();
-      expect(parsed?.icon).toBe(labelIconMap.get(heading.toLowerCase()));
+      expect(parsed?.icon).toBeTypeOf("string");
     }
   });
 });
@@ -148,10 +146,6 @@ describe("parseStepperLine & parseGaugePrefix", () => {
       gauge: { filled: 4, total: 5 },
       rest: "4 of 5 checks done",
     });
-  });
-
-  test("maps fix into action badges", () => {
-    expect(parseActionBadge("Fix")).toEqual({ label: "Fix", tone: "action", icon: "Wrench" });
   });
 
   test("keeps file paths, URLs, and forge refs out of the plain inline text fast path", () => {

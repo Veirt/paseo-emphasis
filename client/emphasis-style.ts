@@ -1,5 +1,4 @@
 import type { PluginTimelineItemProps } from "@getpaseo/plugin/client";
-import { StyleSheet } from "react-native";
 import type { TextStyle, ViewStyle } from "react-native";
 import type { EmphasisTone, GaugeData } from "../shared/emphasis";
 
@@ -139,7 +138,7 @@ export function markIcon(pass: boolean): string {
   return pass ? "Check" : "X";
 }
 
-export function monospaceFamily(platform: Platform): string {
+function monospaceFamily(platform: Platform): string {
   return platform === "ios" ? "Menlo" : "monospace";
 }
 
@@ -191,6 +190,7 @@ export function buildStyles(
   theme: ThemeColors,
   compact: boolean,
   platform: Platform,
+  hairlineWidth: number,
 ): EmphasisStyles {
   const chipFontSize = compact ? 12.5 : 13.5;
   return {
@@ -218,7 +218,7 @@ export function buildStyles(
       alignItems: "center",
       gap: 5,
       borderRadius: 999,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: hairlineWidth,
       paddingHorizontal: compact ? 7 : 8,
       paddingVertical: compact ? 1.5 : 2.5,
     },
@@ -232,7 +232,7 @@ export function buildStyles(
     },
     tag: {
       borderRadius: 6,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: hairlineWidth,
       borderColor: theme.border,
       backgroundColor: theme.surface2,
       paddingHorizontal: compact ? 6 : 7,
@@ -312,7 +312,7 @@ export function buildStyles(
     codePanel: {
       backgroundColor: theme.surface2,
       borderColor: theme.border,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: hairlineWidth,
       borderRadius: 8,
       padding: compact ? 10 : 12,
       gap: 2,

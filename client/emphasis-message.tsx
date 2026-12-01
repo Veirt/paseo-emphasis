@@ -1,7 +1,7 @@
 import type { PluginTimelineItemProps } from "@getpaseo/plugin/client";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { EmphasisBlock, EmphasisData } from "../shared/emphasis";
 import { MarkdownBlock } from "./emphasis-parts";
 import {
@@ -80,7 +80,7 @@ export function EmphasisMessage({ item, theme, layout }: PluginTimelineItemProps
       statusDanger,
     };
     return {
-      styles: buildStyles(colors, layout.compact, layout.platform),
+      styles: buildStyles(colors, layout.compact, layout.platform, StyleSheet.hairlineWidth),
       colors,
       compact: layout.compact,
       iconSize: layout.compact ? 12 : 13,
