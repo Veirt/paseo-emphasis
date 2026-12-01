@@ -11,17 +11,8 @@ hooks = [
 [[repos]]
 repo = "local"
 hooks = [
-  { id = "oxlint", name = "oxlint (staged)", entry = "node_modules/.bin/oxlint", language = "system", types_or = [
-    "ts",
-    "tsx",
-  ] },
-  { id = "oxfmt", name = "oxfmt --check (staged)", entry = "node_modules/.bin/oxfmt --check", language = "system", types_or = [
-    "ts",
-    "tsx",
-  ] },
+  { id = "oxlint", name = "oxlint (staged)", entry = "node_modules/.bin/oxlint", language = "system", files = "\\.(ts|tsx|mts)$" },
+  { id = "oxfmt", name = "oxfmt --check (staged)", entry = "node_modules/.bin/oxfmt --check", language = "system", files = "\\.(ts|tsx|mts)$" },
   { id = "typecheck", name = "typecheck", entry = "bun run typecheck", language = "system", pass_filenames = false },
-  { id = "test", name = "vitest", entry = "bun run test", language = "system", pass_filenames = false, types_or = [
-    "ts",
-    "tsx",
-  ] },
+  { id = "test", name = "vitest", entry = "bun run test", language = "system", pass_filenames = false, files = "\\.(ts|tsx|mts)$" },
 ]
