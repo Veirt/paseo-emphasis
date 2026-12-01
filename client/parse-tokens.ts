@@ -125,7 +125,14 @@ export function parseStepperLine(line: string): StepData[] | null {
   return steps;
 }
 
-const TREE_LINE = /^((?:│ {1,3}|\| {1,3}| {2,4})*)([├└]──.*)$/;
+const TREE_LINE = /^((?:│ {1,3}|\| {1,3}| {2,4})*[├└]──\s*)(.*)$/;
+
+/** Splits a tree line into its rail prefix and trailing label, or null if not a tree line. */
+export function splitTreeLine(line: string): { rail: string; label: string } | null {
+  const match = line.match(TREE_LINE);
+  if (!match || match[1] === undefined || match[2] === undefined) return null;
+  return { rail: match[1], label: match[2] };
+}
 
 /** True when a line opens with tree rail prefixes followed by `├──` or `└──`. */
 export function isTreeLine(line: string): boolean {

@@ -26,7 +26,7 @@ import {
   toneVisual,
   type RenderKit,
 } from "./emphasis-style";
-import { isPlainProse } from "./parse-tokens";
+import { isPlainProse, splitTreeLine } from "./parse-tokens";
 
 type HeadingBlock = Extract<EmphasisBlock, { type: "heading" }>;
 type ChipsBlock = Extract<EmphasisBlock, { type: "chips" }>;
@@ -253,21 +253,17 @@ export const GaugeBlockView = memo(
     prev.kit === next.kit && prev.phase === next.phase && sameGaugeBlock(prev.block, next.block),
 );
 
-const TREE_RAIL_PREFIX = /^((?:[│|]\s*|\s+)*[├└]──\s*|(?:\s*[│|]\s*)+)(.*)$/;
-
 export const TreeBlock = memo(
   function TreeBlock({ lines, kit }: { lines: readonly string[]; kit: RenderKit }): ReactNode {
     return (
       <View style={kit.styles.codePanel}>
         {lines.map((line, index) => {
-          const match = line.match(TREE_RAIL_PREFIX);
-          const rail = match?.[1];
-          const label = match?.[2];
-          if (rail !== undefined && rail.length > 0 && label !== undefined) {
+          const parts = splitTreeLine(line);
+          if (parts !== null && parts.rail.length > 0) {
             return (
               <Text key={index} selectable style={kit.styles.codeLine}>
-                <Text style={kit.styles.treeRail}>{rail}</Text>
-                {label}
+                <Text style={kit.styles.treeRail}>{parts.rail}</Text>
+                {parts.label}
               </Text>
             );
           }

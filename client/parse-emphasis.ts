@@ -434,12 +434,13 @@ function transition(state: ScanState, event: LineEvent): { step: Step; normalize
         };
       }
       if (state.kind === "markdown-open") {
+        state.lines.push(event.line);
         return {
           step: {
             state: {
               kind: "fence-open",
               marker: event.marker,
-              lines: [...state.lines, event.line],
+              lines: state.lines,
             },
             emitted: [],
           },
@@ -459,8 +460,9 @@ function transition(state: ScanState, event: LineEvent): { step: Step; normalize
 
     case "fence-body":
       if (state.kind === "fence-open") {
+        state.lines.push(event.line);
         return {
-          step: { state: { ...state, lines: [...state.lines, event.line] }, emitted: [] },
+          step: { state, emitted: [] },
           normalized: false,
         };
       }
@@ -468,9 +470,10 @@ function transition(state: ScanState, event: LineEvent): { step: Step; normalize
 
     case "fence-close":
       if (state.kind === "fence-open") {
+        state.lines.push(event.line);
         return {
           step: {
-            state: { kind: "markdown-open", lines: [...state.lines, event.line] },
+            state: { kind: "markdown-open", lines: state.lines },
             emitted: [],
           },
           normalized: false,
@@ -479,10 +482,16 @@ function transition(state: ScanState, event: LineEvent): { step: Step; normalize
       return unexpected(state, event);
 
     case "blank":
-      if (state.kind === "empty" || state.kind === "markdown-open") {
-        const lines = state.kind === "markdown-open" ? [...state.lines, event.line] : [];
+      if (state.kind === "markdown-open") {
+        state.lines.push(event.line);
         return {
-          step: { state: { kind: "markdown-open", lines }, emitted: [] },
+          step: { state, emitted: [] },
+          normalized: false,
+        };
+      }
+      if (state.kind === "empty") {
+        return {
+          step: { state: { kind: "markdown-open", lines: [] }, emitted: [] },
           normalized: false,
         };
       }
@@ -496,8 +505,9 @@ function transition(state: ScanState, event: LineEvent): { step: Step; normalize
 
     case "tree":
       if (state.kind === "tree-open") {
+        state.lines.push(event.line);
         return {
-          step: { state: { kind: "tree-open", lines: [...state.lines, event.line] }, emitted: [] },
+          step: { state, emitted: [] },
           normalized: false,
         };
       }
@@ -514,11 +524,16 @@ function transition(state: ScanState, event: LineEvent): { step: Step; normalize
       return unexpected(state, event);
 
     case "markdown-lines":
-      if (state.kind === "empty" || state.kind === "markdown-open") {
-        const lines =
-          state.kind === "markdown-open" ? [...state.lines, ...event.lines] : [...event.lines];
+      if (state.kind === "markdown-open") {
+        state.lines.push(...event.lines);
         return {
-          step: { state: { kind: "markdown-open", lines }, emitted: [] },
+          step: { state, emitted: [] },
+          normalized: false,
+        };
+      }
+      if (state.kind === "empty") {
+        return {
+          step: { state: { kind: "markdown-open", lines: [...event.lines] }, emitted: [] },
           normalized: false,
         };
       }
