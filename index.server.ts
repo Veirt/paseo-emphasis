@@ -8,11 +8,17 @@ export default function contribute(server: PluginServerContext) {
   // Append guidance on each interactive session open so it is never persisted into saved
   // agent config; toggling the setting or updating the plugin applies on the next open/resume.
   server.addHook("agent.open.before", async ({ request }) => {
-    if (request.purpose !== "interactive" || request.background) return;
+    if (request.purpose !== "interactive" || request.background) {
+      return;
+    }
     const state = await settings.read();
-    if (state.status !== "ready" || !state.values.autoInstructions) return;
+    if (state.status !== "ready" || !state.values.autoInstructions) {
+      return;
+    }
     const existing = request.appendSystemPrompt ?? [];
-    if (existing.some((entry) => entry.includes(EMPHASIS_MARKER))) return;
+    if (existing.some((entry) => entry.includes(EMPHASIS_MARKER))) {
+      return;
+    }
     return {
       ...request,
       appendSystemPrompt: [...existing, buildFullInstructions()],

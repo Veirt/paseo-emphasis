@@ -1,5 +1,6 @@
 import type { PluginTimelineItemProps } from "@getpaseo/plugin/client";
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { EmphasisBlock, EmphasisData } from "../shared/emphasis";
 import { MarkdownBlock } from "./emphasis-parts";
@@ -11,7 +12,8 @@ import {
   StepperBlock,
   TreeBlock,
 } from "./emphasis-rows";
-import { buildStyles, type RenderKit } from "./emphasis-style";
+import { buildStyles } from "./emphasis-style";
+import type { RenderKit } from "./emphasis-style";
 import { EmphasisTable } from "./emphasis-table";
 
 function renderBlock(

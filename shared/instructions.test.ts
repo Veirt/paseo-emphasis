@@ -11,14 +11,22 @@ describe("buildFullInstructions", () => {
 
   it("teaches every canonical pill word from the vocabulary", () => {
     for (const { core } of Object.values(VOCABULARY)) {
-      for (const word of core) expect(text).toContain(`[[${word}]]`);
+      for (const word of core) {
+        expect(text).toContain(`[[${word}]]`);
+      }
     }
   });
 
   it("teaches the context words, action badges, and icon headings", () => {
-    for (const word of CONTEXT_WORDS) expect(text).toContain(`[[${word}]]`);
-    for (const word of ACTION_WORDS) expect(text).toContain(`**${word}:**`);
-    for (const heading of TAUGHT_HEADINGS) expect(text).toContain(`## ${heading}`);
+    for (const word of CONTEXT_WORDS) {
+      expect(text).toContain(`[[${word}]]`);
+    }
+    for (const word of ACTION_WORDS) {
+      expect(text).toContain(`**${word}:**`);
+    }
+    for (const heading of TAUGHT_HEADINGS) {
+      expect(text).toContain(`## ${heading}`);
+    }
   });
 
   it("enforces mutual exclusion between Emphasis markup and Generative UI fences", () => {

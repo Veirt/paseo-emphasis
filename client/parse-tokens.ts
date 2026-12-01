@@ -2,7 +2,12 @@ import type { EmphasisTone, GaugeData, PillData, StepData, TagData } from "../sh
 import { CONTEXT_WORDS, VOCABULARY } from "../shared/vocabulary";
 import { ACTION_ICONS, LABEL_ICONS, PILL_ICONS, SYNONYMS } from "./emphasis-icons";
 
-const TONE_WORDS: Record<Exclude<EmphasisTone, "neutral" | "action">, string[]> = {
+const PILL_ICON_MAP = new Map<string, string>(Object.entries(PILL_ICONS));
+const LABEL_ICON_MAP = new Map<string, string>(Object.entries(LABEL_ICONS));
+const ACTION_ICON_MAP = new Map<string, string>(Object.entries(ACTION_ICONS));
+const SYNONYM_MAP = new Map<string, string>(Object.entries(SYNONYMS));
+
+const TONE_WORDS: Record<Exclude<EmphasisTone, "neutral" | "action">, Array<string>> = {
   danger: wordsOf("danger"),
   error: wordsOf("error"),
   warning: wordsOf("warning"),
@@ -11,7 +16,7 @@ const TONE_WORDS: Record<Exclude<EmphasisTone, "neutral" | "action">, string[]> 
   owner: wordsOf("owner"),
 };
 
-function wordsOf(tone: Exclude<EmphasisTone, "neutral" | "action">): string[] {
+function wordsOf(tone: Exclude<EmphasisTone, "neutral" | "action">): Array<string> {
   return [...VOCABULARY[tone].core, ...VOCABULARY[tone].also].map((word) => word.toLowerCase());
 }
 
@@ -26,25 +31,29 @@ const KNOWN = [
 
 export function toneOf(key: string): EmphasisTone {
   for (const tone of ["danger", "error", "warning", "success", "mode", "owner"] as const) {
-    if (TONE_WORDS[tone].includes(key)) return tone;
+    if (TONE_WORDS[tone].includes(key)) {
+      return tone;
+    }
   }
   return "neutral";
 }
 
 /** Parses one `[[...]]` pill label: canonicalizes synonyms and attaches its tone and icon. */
 export function parsePill(raw: string): PillData {
-  const text = raw.replace(/\s+/g, " ").trim();
+  const text = raw.replaceAll(/\s+/g, " ").trim();
   const lower = text.toLowerCase();
   const known = KNOWN.find(
     (word) => lower === word || (lower.startsWith(word) && /[ :]/.test(lower[word.length] ?? "")),
   );
-  const canonical = known === undefined ? undefined : SYNONYMS[known];
+  const canonical = known === undefined ? undefined : SYNONYM_MAP.get(known);
   const detail = known === undefined ? "" : text.slice(known.length);
   const label = known === undefined ? text : (canonical ?? text.slice(0, known.length)) + detail;
   const key = (canonical ?? known ?? lower).toLowerCase();
-  const icon = PILL_ICONS[key];
+  const icon = PILL_ICON_MAP.get(key);
   const pill: PillData = { label, tone: toneOf(key) };
-  if (icon !== undefined) pill.icon = icon;
+  if (icon !== undefined) {
+    pill.icon = icon;
+  }
   return pill;
 }
 
@@ -52,8 +61,10 @@ export function parsePill(raw: string): PillData {
 export function parseActionBadge(word: string): PillData | undefined {
   const trimmed = word.trim();
   const key = trimmed.toLowerCase();
-  const icon = ACTION_ICONS[key];
-  if (icon === undefined) return undefined;
+  const icon = ACTION_ICON_MAP.get(key);
+  if (icon === undefined) {
+    return undefined;
+  }
   return { label: trimmed, tone: "action", icon };
 }
 
@@ -68,14 +79,23 @@ export function parseIconHeading(
   line: string,
 ): { level: number; icon: string; title: string } | null {
   const match = line.match(HEADING_LINE);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   const level = match[1]?.length ?? 1;
   const title = (match[2] ?? "").trim();
-  if (title.length === 0) return null;
-  if (/[`[\]]|\*\*|__|~~/.test(title)) return null;
+  if (title.length === 0) {
+    return null;
+  }
+  if (/[`[\]]|\*\*|__|~~/.test(title)) {
+    return null;
+  }
   const word = title.replace(/[:\s]+$/u, "").toLowerCase();
-  const icon = LABEL_ICONS[word] ?? (title.endsWith(":") ? ACTION_ICONS[word] : undefined);
-  if (icon === undefined) return null;
+  const icon =
+    LABEL_ICON_MAP.get(word) ?? (title.endsWith(":") ? ACTION_ICON_MAP.get(word) : undefined);
+  if (icon === undefined) {
+    return null;
+  }
   return { level, icon, title };
 }
 
@@ -83,15 +103,21 @@ const STEP_TOKEN = /^[A-Za-z0-9][A-Za-z0-9./+@_-]{0,23}$/;
 const SOLE_PILL = /^\[\[([^[\]\n]{1,32})\]\]$/;
 
 /** Parses an arrow chain (`setup → build → test ✓`) into stepper steps, or null for prose. */
-export function parseStepperLine(line: string): StepData[] | null {
-  if (!line.includes("→") || line.includes("`")) return null;
+export function parseStepperLine(line: string): Array<StepData> | null {
+  if (!line.includes("→") || line.includes("`")) {
+    return null;
+  }
   const parts = line.split("→");
-  if (parts.length < 2) return null;
+  if (parts.length < 2) {
+    return null;
+  }
 
-  const steps: StepData[] = [];
+  const steps: Array<StepData> = [];
   for (const rawPart of parts) {
     let token = rawPart.trim();
-    if (token.length === 0) return null;
+    if (token.length === 0) {
+      return null;
+    }
 
     let pass: boolean | undefined;
     const trailingMark = token.match(/^(.*?)\s*([✓✔✗✘])$/);
@@ -105,21 +131,31 @@ export function parseStepperLine(line: string): StepData[] | null {
         token = (leadingMark[2] ?? "").trim();
       }
     }
-    if (token.length === 0) return null;
+    if (token.length === 0) {
+      return null;
+    }
 
     const pillMatch = token.match(SOLE_PILL);
     if (pillMatch?.[1] !== undefined && pillMatch[1].trim().length > 0) {
       const pill = parsePill(pillMatch[1]);
       const step: StepData = { label: pill.label, tone: pill.tone };
-      if (pill.icon !== undefined) step.icon = pill.icon;
-      if (pass !== undefined) step.pass = pass;
+      if (pill.icon !== undefined) {
+        step.icon = pill.icon;
+      }
+      if (pass !== undefined) {
+        step.pass = pass;
+      }
       steps.push(step);
       continue;
     }
 
-    if (!STEP_TOKEN.test(token)) return null;
+    if (!STEP_TOKEN.test(token)) {
+      return null;
+    }
     const step: StepData = { label: token, tone: "neutral" };
-    if (pass !== undefined) step.pass = pass;
+    if (pass !== undefined) {
+      step.pass = pass;
+    }
     steps.push(step);
   }
   return steps;
@@ -130,7 +166,9 @@ const TREE_LINE = /^((?:│ {1,3}|\| {1,3}| {2,4})*[├└]──\s*)(.*)$/;
 /** Splits a tree line into its rail prefix and trailing label, or null if not a tree line. */
 export function splitTreeLine(line: string): { rail: string; label: string } | null {
   const match = line.match(TREE_LINE);
-  if (!match || match[1] === undefined || match[2] === undefined) return null;
+  if (!match || match[1] === undefined || match[2] === undefined) {
+    return null;
+  }
   return { rail: match[1], label: match[2] };
 }
 
@@ -144,7 +182,9 @@ const GAUGE_PREFIX = /^([▰▱]{2,})(?:\s+(.*))?$/;
 /** Parses a line opening with a `▰▱` gauge run into structured gauge data + tail markdown. */
 export function parseGaugePrefix(line: string): { gauge: GaugeData; rest: string } | null {
   const match = line.match(GAUGE_PREFIX);
-  if (!match?.[1]) return null;
+  if (!match?.[1]) {
+    return null;
+  }
   const run = match[1];
   const filled = (run.match(/▰/g) ?? []).length;
   return {
@@ -154,7 +194,7 @@ export function parseGaugePrefix(line: string): { gauge: GaugeData; rest: string
 }
 
 export interface LeadPrefix {
-  chips: PillData[];
+  chips: Array<PillData>;
   tag?: TagData;
   leadMark?: boolean;
   rest: string;
@@ -169,12 +209,19 @@ const ACTION_COLON_INSIDE = /^(\*\*|__)([A-Za-z]+):\1(?:\s+(.*))?$/;
 const ACTION_COLON_OUTSIDE = /^(\*\*|__)([A-Za-z]+)\1:(?:\s+(.*))?$/;
 const MARK_PREFIX = /^([✓✔✗✘])\s+(.+)$/;
 
-function collectPillRun(line: string, start: number): { chips: PillData[]; cursor: number } {
-  const chips: PillData[] = [];
+interface PillRun {
+  chips: Array<PillData>;
+  cursor: number;
+}
+
+function collectPillRun(line: string, start: number): PillRun {
+  const chips: Array<PillData> = [];
   let cursor = start;
   while (cursor < line.length) {
     const pillMatch = line.slice(cursor).match(LEADING_PILL);
-    if (!pillMatch || pillMatch[1] === undefined || pillMatch[1].trim().length === 0) break;
+    if (!pillMatch || pillMatch[1] === undefined || pillMatch[1].trim().length === 0) {
+      break;
+    }
     chips.push(parsePill(pillMatch[1]));
     cursor += pillMatch[0].length;
   }
@@ -225,7 +272,9 @@ export function extractLeadPrefix(rawLine: string): LeadPrefix | null {
       const opener = tagMatch[1];
       const closer = tagMatch[3];
       if (opener === "**" || opener === "__") {
-        if (closer !== opener) openBold = opener;
+        if (closer !== opener) {
+          openBold = opener;
+        }
       } else if (closer === "**" || closer === "__") {
         openBold = closer;
       }
@@ -238,7 +287,9 @@ export function extractLeadPrefix(rawLine: string): LeadPrefix | null {
   }
 
   const run = collectPillRun(line, cursor);
-  if (run.chips.length === 0) return null;
+  if (run.chips.length === 0) {
+    return null;
+  }
 
   let rest = line.slice(run.cursor);
   if (openBold !== undefined) {
@@ -252,7 +303,9 @@ export function extractLeadPrefix(rawLine: string): LeadPrefix | null {
   }
 
   const result: LeadPrefix = { chips: run.chips, rest };
-  if (tag !== undefined) result.tag = tag;
+  if (tag !== undefined) {
+    result.tag = tag;
+  }
   return result;
 }
 
@@ -261,17 +314,34 @@ const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
 function inlinePillFallback(raw: string, insideBold: boolean): string {
   const pill = parsePill(raw);
   let prefix = "";
-  if (pill.tone === "error") prefix = "✕ ";
-  else if (pill.tone === "warning" || pill.tone === "danger") prefix = "⚠ ";
-  else if (pill.tone === "success") prefix = "✓ ";
+  if (pill.tone === "error") {
+    prefix = "✕ ";
+  } else if (pill.tone === "warning" || pill.tone === "danger") {
+    prefix = "⚠ ";
+  } else if (pill.tone === "success") {
+    prefix = "✓ ";
+  }
   const text = `${prefix}${pill.label}`;
   return insideBold ? text : `**${text}**`;
 }
 
 function leadingSpaces(line: string): number {
   let count = 0;
-  while (count < line.length && line[count] === " ") count += 1;
+  while (count < line.length && line[count] === " ") {
+    count += 1;
+  }
   return count;
+}
+
+export interface NormalizedInlinePills {
+  text: string;
+  changed: boolean;
+}
+
+export interface NormalizedLineResult {
+  text: string;
+  boldMarker: "**" | "__" | undefined;
+  changed: boolean;
 }
 
 /**
@@ -279,14 +349,16 @@ function leadingSpaces(line: string): number {
  * raw `[[...]]` syntax never leaks, while leaving fenced code, indented code blocks,
  * inline code spans, and backslash escapes (`\[[`) untouched.
  */
-export function normalizeInlinePills(markdown: string): { text: string; changed: boolean } {
-  if (!markdown.includes("[[")) return { text: markdown, changed: false };
+export function normalizeInlinePills(markdown: string): NormalizedInlinePills {
+  if (!markdown.includes("[[")) {
+    return { text: markdown, changed: false };
+  }
   const lines = markdown.split("\n");
   let fenceMarker: string | undefined;
   let boldMarker: "**" | "__" | undefined;
   let canStartIndentedCode = true;
   let changed = false;
-  const output: string[] = [];
+  const output: Array<string> = [];
 
   for (const line of lines) {
     const fenceMatch = line.match(FENCE_OPEN);
@@ -326,7 +398,9 @@ export function normalizeInlinePills(markdown: string): { text: string; changed:
 
     const result = normalizeLineInlinePills(line, boldMarker);
     boldMarker = result.boldMarker;
-    if (result.changed) changed = true;
+    if (result.changed) {
+      changed = true;
+    }
     output.push(result.text);
   }
 
@@ -336,7 +410,7 @@ export function normalizeInlinePills(markdown: string): { text: string; changed:
 function normalizeLineInlinePills(
   line: string,
   initialBold: "**" | "__" | undefined,
-): { text: string; boldMarker: "**" | "__" | undefined; changed: boolean } {
+): NormalizedLineResult {
   let out = "";
   let index = 0;
   let boldMarker = initialBold;
@@ -353,7 +427,9 @@ function normalizeLineInlinePills(
     // Skip inline code spans of any backtick run length.
     if (ch === "`") {
       let tickEnd = index;
-      while (line[tickEnd] === "`") tickEnd += 1;
+      while (line[tickEnd] === "`") {
+        tickEnd += 1;
+      }
       const ticks = line.slice(index, tickEnd);
       const closeIndex = findClosingTicks(line, tickEnd, ticks.length);
       if (closeIndex !== -1) {
@@ -411,8 +487,12 @@ export function findClosingTicks(text: string, from: number, length: number): nu
   while (cursor < text.length) {
     if (text[cursor] === "`") {
       let end = cursor;
-      while (text[end] === "`") end += 1;
-      if (end - cursor === length) return cursor;
+      while (text[end] === "`") {
+        end += 1;
+      }
+      if (end - cursor === length) {
+        return cursor;
+      }
       cursor = end;
       continue;
     }
@@ -431,13 +511,19 @@ export function hasLinkLikeToken(text: string): boolean {
 
 /** True when single-line prose has no Markdown syntax, links, or file paths. */
 export function isPlainProse(text: string): boolean {
-  if (text.length === 0 || /[\n`[\]*_~<>\\]/.test(text)) return false;
+  if (text.length === 0 || /[\n`[\]*_~<>\\]/.test(text)) {
+    return false;
+  }
   return !hasLinkLikeToken(text);
 }
 
 /** True when a short single-line tail can safely share a baseline row with one leading chip. */
 export function isShortInlineBody(body: string, hasTag: boolean, chipCount: number): boolean {
-  if (hasTag || chipCount !== 1) return false;
-  if (body.length > 44) return false;
+  if (hasTag || chipCount !== 1) {
+    return false;
+  }
+  if (body.length > 44) {
+    return false;
+  }
   return isPlainProse(body);
 }

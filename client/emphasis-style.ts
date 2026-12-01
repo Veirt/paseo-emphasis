@@ -1,5 +1,6 @@
 import type { PluginTimelineItemProps } from "@getpaseo/plugin/client";
-import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import type { EmphasisTone, GaugeData } from "../shared/emphasis";
 
 type ThemeColors = PluginTimelineItemProps["theme"]["colors"];
@@ -105,8 +106,12 @@ export function toneVisual(tone: EmphasisTone, colors: ThemeColors): ToneVisual 
 }
 
 export function ratioToneOf(tone: EmphasisTone, filled: number, total: number): EmphasisTone {
-  if (total <= 0 || filled >= total) return tone === "success" ? "success" : tone;
-  if (filled <= 0) return tone === "success" ? "error" : "neutral";
+  if (total <= 0 || filled >= total) {
+    return tone === "success" ? "success" : tone;
+  }
+  if (filled <= 0) {
+    return tone === "success" ? "error" : "neutral";
+  }
   return tone === "success" ? "warning" : tone;
 }
 
@@ -119,10 +124,14 @@ export const ZERO_COUNT = /(?:^|\s)0$/;
 
 export function parseRatio(label: string): { n: number; d: number } | undefined {
   const match = label.trim().match(/(\d{1,4})\s*\/\s*(\d{1,4})$/);
-  if (!match) return undefined;
+  if (!match) {
+    return undefined;
+  }
   const n = Number(match[1]);
   const d = Number(match[2]);
-  if (d <= 0 || n > d) return undefined;
+  if (d <= 0 || n > d) {
+    return undefined;
+  }
   return { n, d };
 }
 

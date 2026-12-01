@@ -1,8 +1,9 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import type { SettingsState } from "@getpaseo/plugin/client";
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { isValidElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { emphasisSettings } from "../shared/settings";
+import type { emphasisSettings } from "../shared/settings";
 
 type EmphasisSettingsState = SettingsState<typeof emphasisSettings.schema>;
 
@@ -41,18 +42,72 @@ const DARK_THEME: PluginTheme = {
   },
 };
 
-function findElementsByType(node: ReactNode, type: string): ReactElement[] {
-  if (node === null || node === undefined || typeof node !== "object") return [];
+interface SwitchProps {
+  label: string;
+  hint: string;
+  value: boolean;
+  disabled: boolean;
+  error: string | null;
+  onValueChange: (value: boolean) => void;
+}
+
+function isReactNode(value: unknown): value is ReactNode {
+  if (
+    value === null ||
+    value === undefined ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return true;
+  }
+  if (Array.isArray(value)) {
+    return value.every((entry) => isReactNode(entry));
+  }
+  return isValidElement(value);
+}
+
+function isBooleanHandler(value: unknown): value is (value: boolean) => void {
+  return typeof value === "function";
+}
+
+function readSwitchProps(element: ReactElement | undefined): SwitchProps {
+  expect(element).toBeDefined();
+  const props = element?.props;
+  if (typeof props !== "object" || props === null) {
+    throw new Error("expected object props on SettingsSwitch");
+  }
+  const label = "label" in props ? props.label : undefined;
+  const hint = "hint" in props ? props.hint : undefined;
+  const value = "value" in props ? props.value : undefined;
+  const disabled = "disabled" in props ? props.disabled : undefined;
+  const error = "error" in props ? props.error : undefined;
+  const onValueChange = "onValueChange" in props ? props.onValueChange : undefined;
+  if (
+    typeof label !== "string" ||
+    typeof hint !== "string" ||
+    typeof value !== "boolean" ||
+    typeof disabled !== "boolean" ||
+    (error !== null && typeof error !== "string") ||
+    !isBooleanHandler(onValueChange)
+  ) {
+    throw new Error("unexpected SettingsSwitch props shape");
+  }
+  return { label, hint, value, disabled, error, onValueChange };
+}
+
+function findElementsByType(node: ReactNode, type: string): Array<ReactElement> {
+  if (node === null || node === undefined || typeof node !== "object") {
+    return [];
+  }
   if (Array.isArray(node)) {
     return node.flatMap((child) => findElementsByType(child, type));
   }
-  if (!isValidElement(node)) return [];
+  if (!isValidElement(node)) {
+    return [];
+  }
   const props = typeof node.props === "object" && node.props !== null ? node.props : {};
-  const children =
-    "children" in props
-      ? // SAFETY: React element props.children inspected recursively in test.
-        (props.children as ReactNode)
-      : undefined;
+  const children = "children" in props && isReactNode(props.children) ? props.children : undefined;
   const nested = findElementsByType(children, type);
   return node.type === type ? [node, ...nested] : nested;
 }
@@ -135,14 +190,7 @@ describe("EmphasisSettingsScreen", () => {
 
     const switches = findElementsByType(tree, "SettingsSwitch");
     expect(switches).toHaveLength(1);
-    const switchProps = switches[0]?.props as {
-      label: string;
-      hint: string;
-      value: boolean;
-      disabled: boolean;
-      error: string | null;
-      onValueChange: (value: boolean) => void;
-    }; // SAFETY: props of mocked SettingsSwitch component in test.
+    const switchProps = readSwitchProps(switches[0]);
     expect(switchProps.label).toBe("Teach agents the reply format");
     expect(switchProps.hint).toContain("without changing saved agent config");
     expect(switchProps.value).toBe(true);
@@ -167,10 +215,7 @@ describe("EmphasisSettingsScreen", () => {
     const busyRoot = findElementsByType(busyTree, "View")[0];
     expect(busyRoot?.props).toMatchObject({ style: { gap: 16 } });
     const busySwitch = findElementsByType(busyTree, "SettingsSwitch")[0];
-    const busyProps = busySwitch?.props as {
-      disabled: boolean;
-      onValueChange: (value: boolean) => void;
-    }; // SAFETY: props of mocked SettingsSwitch component in test.
+    const busyProps = readSwitchProps(busySwitch);
     expect(busyProps.disabled).toBe(true);
     busyProps.onValueChange(false);
     expect(busySaveMock).not.toHaveBeenCalled();

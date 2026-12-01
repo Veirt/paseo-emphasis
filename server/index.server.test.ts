@@ -1,8 +1,8 @@
 import type {
   PluginHookContext,
-  PluginHooks,
   PluginHookPayload,
   PluginHookResult,
+  PluginHooks,
   PluginServerContext,
   PluginSessionOpenRequest,
   PluginSettingsState,
@@ -17,8 +17,62 @@ type OpenBeforeHandler = (
   context: PluginHookContext,
 ) => Promise<PluginHookResult<"agent.open.before">>;
 
+type AnyHookHandler = {
+  [K in keyof PluginHooks]: (
+    payload: PluginHookPayload<K>,
+    context: PluginHookContext,
+  ) => Promise<PluginHookResult<K>>;
+}[keyof PluginHooks];
+
 function unexpected(): never {
   throw new Error("unexpected server context call in test");
+}
+
+function isOpenBeforeHandler(
+  name: keyof PluginHooks,
+  _handler: AnyHookHandler,
+): _handler is OpenBeforeHandler {
+  return name === "agent.open.before";
+}
+
+function createUnexpectedPaseoApi(): PluginHookContext["paseo"] {
+  return {
+    hosts: {
+      list: unexpected,
+      observe: unexpected,
+      add: unexpected,
+      update: unexpected,
+      remove: unexpected,
+      client: unexpected,
+    },
+    dispose: unexpected,
+    observeEvents: unexpected,
+    terminals: { create: unexpected, list: unexpected, ref: unexpected },
+    workspaces: {
+      list: unexpected,
+      ref: unexpected,
+      open: unexpected,
+      create: unexpected,
+      archive: unexpected,
+      subscribe: unexpected,
+    },
+    projects: { list: unexpected, subscribe: unexpected },
+    agents: { list: unexpected, ref: unexpected, create: unexpected, subscribe: unexpected },
+    providers: {
+      listModels: unexpected,
+      listModes: unexpected,
+      listControls: unexpected,
+      listFeatures: unexpected,
+      listAvailable: unexpected,
+      snapshot: unexpected,
+      waitForReady: unexpected,
+      refresh: unexpected,
+      diagnostic: unexpected,
+      listUsage: unexpected,
+      subscribe: unexpected,
+    },
+    config: { get: unexpected, patch: unexpected },
+  };
 }
 
 function createServerHarness(initialState: PluginSettingsState<typeof emphasisSettings.schema>) {
@@ -32,7 +86,9 @@ function createServerHarness(initialState: PluginSettingsState<typeof emphasisSe
       registeredSettingsId = definition.id;
       return {
         async read() {
-          if (state.status === "invalid") return state;
+          if (state.status === "invalid") {
+            return state;
+          }
           return {
             status: "ready",
             revision: state.revision,
@@ -46,9 +102,8 @@ function createServerHarness(initialState: PluginSettingsState<typeof emphasisSe
     },
     addHook(name, handler) {
       hookNames.push(name);
-      if (name === "agent.open.before") {
-        // SAFETY: guarded by `name === "agent.open.before"`.
-        openBeforeHandler = handler as OpenBeforeHandler;
+      if (isOpenBeforeHandler(name, handler)) {
+        openBeforeHandler = handler;
       }
       return () => {};
     },
@@ -73,7 +128,9 @@ function createServerHarness(initialState: PluginSettingsState<typeof emphasisSe
       state = next;
     },
     async runOpenBefore(overrides: Partial<PluginSessionOpenRequest> = {}) {
-      if (!openBeforeHandler) throw new Error("agent.open.before hook was not registered");
+      if (!openBeforeHandler) {
+        throw new Error("agent.open.before hook was not registered");
+      }
       const request: PluginSessionOpenRequest = {
         agentId: "agent-1",
         workspaceId: "wks-1",
@@ -90,8 +147,10 @@ function createServerHarness(initialState: PluginSettingsState<typeof emphasisSe
         mcpServers: {},
         ...overrides,
       };
-      // SAFETY: agent.open.before handler under test only inspects payload.request.
-      const context = {} as PluginHookContext;
+      const context: PluginHookContext = {
+        paseo: createUnexpectedPaseoApi(),
+        signal: new AbortController().signal,
+      };
       return openBeforeHandler({ request }, context);
     },
   };

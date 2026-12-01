@@ -122,10 +122,11 @@ describe("parseIconHeading", () => {
     expect(Object.keys(ACTION_ICONS).sort()).toEqual(
       ACTION_WORDS.map((word) => word.toLowerCase()).sort(),
     );
+    const labelIconMap = new Map<string, string>(Object.entries(LABEL_ICONS));
     for (const heading of TAUGHT_HEADINGS) {
       const parsed = parseIconHeading(`## ${heading}`);
       expect(parsed).not.toBeNull();
-      expect(parsed?.icon).toBe(LABEL_ICONS[heading.toLowerCase()]);
+      expect(parsed?.icon).toBe(labelIconMap.get(heading.toLowerCase()));
     }
   });
 });

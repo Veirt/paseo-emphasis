@@ -1,6 +1,8 @@
 import { Icon, Markdown, ScrollView } from "@getpaseo/plugin/client/ui";
-import { memo, type ReactNode, useMemo } from "react";
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { memo, useMemo } from "react";
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import type { ViewStyle } from "react-native";
 import type {
   EmphasisAlign,
   EmphasisData,
@@ -10,7 +12,8 @@ import type {
 import { sameTable } from "./block-equal";
 import { MiniBar, renderChip, renderShortInlineText } from "./emphasis-parts";
 import { renderStepperRow } from "./emphasis-rows";
-import { gaugeTone, markIcon, tinted, toneVisual, type RenderKit } from "./emphasis-style";
+import { gaugeTone, markIcon, tinted, toneVisual } from "./emphasis-style";
+import type { RenderKit } from "./emphasis-style";
 import { isPlainProse } from "./parse-tokens";
 
 function cellWidth(cell: TableCell): number {
@@ -31,8 +34,8 @@ function cellWidth(cell: TableCell): number {
 }
 
 /** Natural column weights derived from the longest cell in each column, clamped. */
-function columnWeights(table: EmphasisTableData): number[] {
-  const widths: number[] = Array.from(
+function columnWeights(table: EmphasisTableData): Array<number> {
+  const widths: Array<number> = Array.from(
     { length: Math.max(table.aligns.length, table.header.length) },
     () => 6,
   );
@@ -46,8 +49,12 @@ function columnWeights(table: EmphasisTableData): number[] {
 }
 
 function rowAlignment(align: EmphasisAlign): ViewStyle | undefined {
-  if (align === "center") return { justifyContent: "center" };
-  if (align === "right") return { justifyContent: "flex-end" };
+  if (align === "center") {
+    return { justifyContent: "center" };
+  }
+  if (align === "right") {
+    return { justifyContent: "flex-end" };
+  }
   return undefined;
 }
 
@@ -58,7 +65,9 @@ function renderMarkdownCell(
   phase: EmphasisData["phase"],
 ): ReactNode {
   const trimmed = text.trim();
-  if (trimmed.length === 0) return null;
+  if (trimmed.length === 0) {
+    return null;
+  }
   if (isPlainProse(trimmed)) {
     return renderShortInlineText(
       trimmed,

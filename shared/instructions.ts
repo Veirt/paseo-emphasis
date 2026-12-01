@@ -1,14 +1,14 @@
 import { ACTION_WORDS, CONTEXT_WORDS, TAUGHT_HEADINGS, VOCABULARY } from "./vocabulary";
 
-function pills(words: readonly string[]): string {
+function pills(words: ReadonlyArray<string>): string {
   return words.map((word) => `[[${word}]]`).join(" ");
 }
 
-function actionBadges(words: readonly string[]): string {
+function actionBadges(words: ReadonlyArray<string>): string {
   return words.map((word) => `\`**${word}:**\``).join(", ");
 }
 
-function headingExamples(headings: readonly string[]): string {
+function headingExamples(headings: ReadonlyArray<string>): string {
   return headings.map((heading) => `\`## ${heading}\``).join(", ");
 }
 

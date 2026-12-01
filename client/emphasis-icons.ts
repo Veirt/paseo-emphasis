@@ -4,7 +4,7 @@
  */
 
 /** The Lucide icon each known pill word carries, keyed by lowercase display word. */
-export const PILL_ICONS: Record<string, string> = {
+export const PILL_ICONS = {
   done: "Check",
   passed: "Check",
   pass: "Check",
@@ -60,10 +60,10 @@ export const PILL_ICONS: Record<string, string> = {
   owned: "User",
   shared: "Users",
   foreign: "Lock",
-};
+} satisfies Record<string, string>;
 
 /** The icon a heading takes from its word. */
-export const LABEL_ICONS: Record<string, string> = {
+export const LABEL_ICONS = {
   finding: "Search",
   findings: "Search",
   terminal: "Terminal",
@@ -106,20 +106,20 @@ export const LABEL_ICONS: Record<string, string> = {
   changes: "Pencil",
   tests: "FlaskConical",
   checks: "SquareCheck",
-};
+} satisfies Record<string, string>;
 
 /** Lead-in words naming an explicit action or ask; rendered as calm action badges when leading a block. */
-export const ACTION_ICONS: Record<string, string> = {
+export const ACTION_ICONS = {
   check: "SquareCheck",
   do: "ArrowRight",
   next: "ArrowRight",
   fix: "Wrench",
   unblock: "Unlock",
   see: "ExternalLink",
-};
+} satisfies Record<string, string>;
 
 /** Words displayed as one canonical word, so the same state always reads the same. */
-export const SYNONYMS: Record<string, string> = {
+export const SYNONYMS = {
   complete: "Done",
   completed: "Done",
   ok: "Done",
@@ -130,4 +130,4 @@ export const SYNONYMS: Record<string, string> = {
   error: "Failed",
   waiting: "Pending",
   "needs review": "Review",
-};
+} satisfies Record<string, string>;

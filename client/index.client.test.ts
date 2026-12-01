@@ -6,10 +6,10 @@ import type {
   PluginPaseoApi,
   PluginSettingsScreenContribution,
   PluginText,
-  PluginTimelineRendererContribution,
   PluginTimelineTransformerContribution,
 } from "@getpaseo/plugin/client";
 import { describe, expect, test, vi } from "vitest";
+import type { ZodType } from "zod";
 import { EMPHASIS_KIND, EMPHASIS_VERSION } from "../shared/emphasis";
 import { buildFullInstructions } from "../shared/instructions";
 
@@ -35,34 +35,189 @@ vi.mock("@getpaseo/plugin/client/ui", () => ({
 
 const { default: contribute } = await import("../index.client");
 
+type AgentHandle = ReturnType<PluginPaseoApi["agents"]["ref"]>;
+
+interface RegisteredRenderer {
+  kind: string;
+  version: number;
+  schema: ZodType;
+}
+
 function unexpected(): never {
   throw new Error("unexpected client context call in test");
 }
 
+function isAssistantMessageTransformer(
+  contribution: PluginTimelineTransformerContribution,
+): contribution is PluginTimelineTransformerContribution<"assistant_message"> {
+  return contribution.query.itemType === "assistant_message";
+}
+
+function createUnexpectedPluginPaseoApi(
+  agentRef: PluginPaseoApi["agents"]["ref"] = unexpected,
+): PluginPaseoApi {
+  return {
+    hosts: {
+      list: unexpected,
+      observe: unexpected,
+      add: unexpected,
+      update: unexpected,
+      remove: unexpected,
+      client: unexpected,
+    },
+    dispose: unexpected,
+    observeEvents: unexpected,
+    terminals: { create: unexpected, list: unexpected, ref: unexpected },
+    workspaces: {
+      list: unexpected,
+      ref: unexpected,
+      open: unexpected,
+      create: unexpected,
+      archive: unexpected,
+      subscribe: unexpected,
+    },
+    projects: { list: unexpected, ref: unexpected, subscribe: unexpected },
+    agents: { list: unexpected, ref: agentRef, create: unexpected, subscribe: unexpected },
+    providers: {
+      listModels: unexpected,
+      listModes: unexpected,
+      listControls: unexpected,
+      listFeatures: unexpected,
+      listAvailable: unexpected,
+      snapshot: unexpected,
+      waitForReady: unexpected,
+      refresh: unexpected,
+      diagnostic: unexpected,
+      listUsage: unexpected,
+      subscribe: unexpected,
+    },
+    config: { get: unexpected, patch: unexpected },
+  };
+}
+
+function createTestAgentHandle(send: AgentHandle["send"]): AgentHandle {
+  return {
+    id: "agent-99",
+    address: { serverId: "srv-1", agentId: "agent-99" },
+    workspaceId: null,
+    cwd: null,
+    status: null,
+    capabilities: null,
+    availableModes: null,
+    pendingPermissions: null,
+    activeTurn: null,
+    lastUsage: null,
+    lastError: null,
+    features: null,
+    options: null,
+    controls: null,
+    metadata: null,
+    runtimeInfo: null,
+    archivedAt: null,
+    timeline: { append: unexpected, refetch: unexpected, subscribe: unexpected },
+    backgroundWork: { stop: unexpected, list: unexpected, subscribe: unexpected },
+    current: () => null,
+    refresh: unexpected,
+    reload: unexpected,
+    send,
+    respondToPermission: unexpected,
+    setOptions: unexpected,
+    setMetadata: unexpected,
+    run: unexpected,
+    waitForFinish: unexpected,
+    commands: unexpected,
+    archive: unexpected,
+    detach: unexpected,
+    subscribe: unexpected,
+  };
+}
+
+function createTestAgentSnapshot(id: string): PluginAgentCommandContext["agent"] {
+  return {
+    ref: { kind: "agent", key: `srv-1:${id}`, hostId: "srv-1", id },
+    hostId: "srv-1",
+    workspace: { kind: "workspace", key: "srv-1:wks-1", hostId: "srv-1", id: "wks-1" },
+    parentAgent: null,
+    id,
+    workspaceId: "wks-1",
+    provider: "claude",
+    status: "idle",
+    backgroundWork: { count: 0 },
+    background: false,
+    createdAt: "2026-11-18T00:00:00Z",
+    updatedAt: "2026-11-18T00:00:00Z",
+    lastActivityAt: "2026-11-18T00:00:00Z",
+    title: null,
+    cwd: "/repo",
+    model: null,
+    currentModeId: null,
+    thinkingOptionId: null,
+    requiresAttention: false,
+    attentionReason: null,
+    parentAgentId: null,
+    labels: {},
+    metadata: {},
+  };
+}
+
+function createTestWorkspaceSnapshot(): PluginAgentCommandContext["workspace"] {
+  return {
+    ref: { kind: "workspace", key: "srv-1:wks-1", hostId: "srv-1", id: "wks-1" },
+    hostId: "srv-1",
+    project: { kind: "project", key: "srv-1:proj-1", hostId: "srv-1", id: "proj-1" },
+    pinnedAt: null,
+    labels: [],
+    background: false,
+    branch: null,
+    createdAt: null,
+    lastPromptAt: null,
+    parentAgent: null,
+    parentWorkspace: null,
+    indicator: "done",
+    indicatorLabel: null,
+    id: "wks-1",
+    projectId: "proj-1",
+    projectDisplayName: "repo",
+    projectRootPath: "/repo",
+    directory: "/repo",
+    projectKind: "git",
+    kind: "local_checkout",
+    name: "repo",
+    title: null,
+    status: "done",
+    statusEnteredAt: null,
+    archivingAt: null,
+    diffStat: null,
+    metadata: {},
+  };
+}
+
 function createClientHarness() {
   let transformer: PluginTimelineTransformerContribution<"assistant_message"> | undefined;
-  let renderer: PluginTimelineRendererContribution | undefined;
+  let renderer: RegisteredRenderer | undefined;
   let settingsScreen: PluginSettingsScreenContribution<PluginText> | undefined;
   let slashCommand: PluginClientSlashCommandContribution<PluginText> | undefined;
 
   const i18n: PluginI18n = { locale: "en", t: unexpected };
-  // SAFETY: test double does not invoke client.paseo directly during contribute().
-  const paseo = {} as PluginPaseoApi;
+  const paseo = createUnexpectedPluginPaseoApi();
 
   const client: PluginClientContext = {
     i18n,
     paseo,
     playAudio: unexpected,
     addTimelineTransformer(contribution) {
-      if (contribution.query.itemType === "assistant_message") {
-        // SAFETY: guarded by itemType === "assistant_message".
-        transformer = contribution as PluginTimelineTransformerContribution<"assistant_message">;
+      const entry: PluginTimelineTransformerContribution = contribution;
+      if (isAssistantMessageTransformer(entry)) {
+        transformer = entry;
       }
       return () => {};
     },
     addTimelineRenderer(contribution) {
-      // SAFETY: test inspects renderer metadata directly.
-      renderer = contribution as PluginTimelineRendererContribution;
+      renderer = {
+        kind: contribution.kind,
+        version: contribution.version,
+        schema: contribution.schema,
+      };
       return () => {};
     },
     addSettingsScreen(contribution) {
@@ -132,22 +287,10 @@ describe("index.client contribute", () => {
 
     if (harness.slashCommand?.context === "agent") {
       const send = vi.fn(async () => {});
-      type AgentHandle = ReturnType<PluginPaseoApi["agents"]["ref"]>;
-      // SAFETY: slash command handler under test only calls send() on the agent handle.
-      const handle = { ...({} as AgentHandle), send };
-      // SAFETY: slash command handler under test only calls paseo.agents.ref().
-      const basePaseo = {} as PluginPaseoApi;
-      const paseo: PluginPaseoApi = {
-        ...basePaseo,
-        agents: {
-          ...basePaseo.agents,
-          ref: () => handle,
-        },
-      };
-      // SAFETY: slash command handler under test only reads agent.id.
-      const agent = { id: "agent-99" } as PluginAgentCommandContext["agent"];
-      // SAFETY: slash command handler under test does not access workspace.
-      const workspace = {} as PluginAgentCommandContext["workspace"];
+      const handle = createTestAgentHandle(send);
+      const paseo = createUnexpectedPluginPaseoApi(() => handle);
+      const agent = createTestAgentSnapshot("agent-99");
+      const workspace = createTestWorkspaceSnapshot();
 
       const commandContext: PluginAgentCommandContext & { args: string } = {
         context: "agent",
@@ -173,7 +316,9 @@ describe("index.client contribute", () => {
     const harness = createClientHarness();
     const transform = harness.transformer?.transform;
     expect(transform).toBeDefined();
-    if (!transform || !harness.renderer) return;
+    if (!transform || !harness.renderer) {
+      return;
+    }
 
     const uiReply = "[[Done]] built UI.\n\n```ui\nMetric(label='OK', value=1)\n```";
     const appReply = "[[Done]] built app.\n\n```app\n<html></html>\n```";

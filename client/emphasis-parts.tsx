@@ -1,6 +1,8 @@
 import { Icon, Markdown, StreamedText } from "@getpaseo/plugin/client/ui";
-import { memo, type ReactNode } from "react";
-import { Text, type TextStyle, View } from "react-native";
+import { memo } from "react";
+import type { ReactNode } from "react";
+import { Text, View } from "react-native";
+import type { TextStyle } from "react-native";
 import type { EmphasisData, GaugeData, PillData, TagData } from "../shared/emphasis";
 import {
   ZERO_COUNT,
@@ -9,8 +11,8 @@ import {
   ratioToneOf,
   tinted,
   toneVisual,
-  type RenderKit,
 } from "./emphasis-style";
+import type { RenderKit } from "./emphasis-style";
 
 /** Renders an icon hidden from assistive technology beside an already-labeled text label. */
 export function DecorativeIcon({
@@ -147,14 +149,18 @@ export function renderTag(tag: TagData, kit: RenderKit, key: string): ReactNode 
 /** Full-fidelity Paseo Markdown prose block, memoized on string identity across stream ticks. */
 export const MarkdownBlock = memo(function MarkdownBlock({ text }: { text: string }) {
   const trimmed = text.trim();
-  if (trimmed.length === 0) return null;
+  if (trimmed.length === 0) {
+    return null;
+  }
   return <Markdown>{trimmed}</Markdown>;
 });
 
 /** Full-fidelity Paseo Markdown prose block helper for nested block bodies. */
 export function renderMarkdownBody(text: string): ReactNode {
   const trimmed = text.trim();
-  if (trimmed.length === 0) return null;
+  if (trimmed.length === 0) {
+    return null;
+  }
   return <MarkdownBlock text={trimmed} />;
 }
 

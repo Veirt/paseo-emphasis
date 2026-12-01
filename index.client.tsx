@@ -12,10 +12,14 @@ const transformAssistantMessage: PluginTimelineTransformerContribution<"assistan
   ({ item, phase }) => {
     // Yield messages carrying top-level ```ui / ```app fences so Generative UI handles them,
     // since Paseo stops at the first transformer returning a defined result.
-    if (hasGenuiFence(item.text)) return undefined;
+    if (hasGenuiFence(item.text)) {
+      return undefined;
+    }
     // A message with nothing to decorate keeps the built-in renderer and its copy affordance.
     const data = parseEmphasis(item.text, phase);
-    if (!data) return undefined;
+    if (!data) {
+      return undefined;
+    }
     return {
       items: [{ type: "plugin", kind: EMPHASIS_KIND, version: EMPHASIS_VERSION, data }],
     };

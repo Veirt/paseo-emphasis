@@ -1,4 +1,5 @@
-import { Fragment, memo, type ReactNode } from "react";
+import { Fragment, memo } from "react";
+import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { EmphasisBlock, EmphasisData, ListSubItem, StepData } from "../shared/emphasis";
 import {
@@ -18,14 +19,8 @@ import {
   renderShortInlineText,
   renderTag,
 } from "./emphasis-parts";
-import {
-  gaugeTone,
-  headingSize,
-  markIcon,
-  tinted,
-  toneVisual,
-  type RenderKit,
-} from "./emphasis-style";
+import { gaugeTone, headingSize, markIcon, tinted, toneVisual } from "./emphasis-style";
+import type { RenderKit } from "./emphasis-style";
 import { isPlainProse, splitTreeLine } from "./parse-tokens";
 
 type HeadingBlock = Extract<EmphasisBlock, { type: "heading" }>;
@@ -101,8 +96,12 @@ export const ChipsBlock = memo(
 );
 
 function isShortStatusListItem(item: ListSubItem, compact: boolean): boolean {
-  if (item.tag !== undefined || item.chips.length !== 1) return false;
-  if (item.body.length > (compact ? 26 : 42)) return false;
+  if (item.tag !== undefined || item.chips.length !== 1) {
+    return false;
+  }
+  if (item.body.length > (compact ? 26 : 42)) {
+    return false;
+  }
   return isPlainProse(item.body);
 }
 
@@ -225,7 +224,7 @@ export const ListBlock = memo(
 
 /** Chips joined by same-scale chevrons, replacing `→` glyphs between pipeline steps. */
 export function renderStepperRow(
-  steps: readonly StepData[],
+  steps: ReadonlyArray<StepData>,
   kit: RenderKit,
   key?: string,
 ): ReactNode {
@@ -263,7 +262,13 @@ export function renderStepperRow(
 }
 
 export const StepperBlock = memo(
-  function StepperBlock({ steps, kit }: { steps: readonly StepData[]; kit: RenderKit }): ReactNode {
+  function StepperBlock({
+    steps,
+    kit,
+  }: {
+    steps: ReadonlyArray<StepData>;
+    kit: RenderKit;
+  }): ReactNode {
     return renderStepperRow(steps, kit);
   },
   (prev, next) => prev.kit === next.kit && sameSteps(prev.steps, next.steps),
@@ -313,7 +318,7 @@ export const GaugeBlockView = memo(
 );
 
 export const TreeBlock = memo(
-  function TreeBlock({ lines, kit }: { lines: readonly string[]; kit: RenderKit }): ReactNode {
+  function TreeBlock({ lines, kit }: { lines: ReadonlyArray<string>; kit: RenderKit }): ReactNode {
     return (
       <View style={kit.styles.codePanel}>
         {lines.map((line, index) => {

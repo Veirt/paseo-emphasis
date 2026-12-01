@@ -32,7 +32,7 @@ interface RawListItem {
   markerLabel: string;
   contentIndent: number;
   firstLine: string;
-  continuation: string[];
+  continuation: Array<string>;
 }
 
 interface ListOpener {
@@ -44,7 +44,9 @@ interface ListOpener {
 }
 
 function matchListStart(line: string): ListOpener | null {
-  if (THEMATIC_BREAK.test(line) || TASK_LIST_LINE.test(line)) return null;
+  if (THEMATIC_BREAK.test(line) || TASK_LIST_LINE.test(line)) {
+    return null;
+  }
   const bullet = line.match(BULLET_ITEM);
   if (bullet) {
     const spaces = (bullet[1] ?? "").length;
@@ -76,33 +78,57 @@ function matchListStart(line: string): ListOpener | null {
 
 function leadingSpaces(line: string): number {
   let count = 0;
-  while (count < line.length && line[count] === " ") count += 1;
+  while (count < line.length && line[count] === " ") {
+    count += 1;
+  }
   return count;
 }
 
 function dedent(line: string, spaces: number): string {
-  if (line.trim().length === 0) return "";
+  if (line.trim().length === 0) {
+    return "";
+  }
   let strip = 0;
-  while (strip < spaces && strip < line.length && line[strip] === " ") strip += 1;
+  while (strip < spaces && strip < line.length && line[strip] === " ") {
+    strip += 1;
+  }
   return line.slice(strip);
 }
 
-function startsBlock(lines: readonly string[], index: number): boolean {
+function startsBlock(lines: ReadonlyArray<string>, index: number): boolean {
   const line = lines[index] ?? "";
-  if (line.trim().length === 0) return true;
-  if (FENCE_OPEN.test(line) || THEMATIC_BREAK.test(line)) return true;
-  if (BLOCKQUOTE_LINE.test(line) || HEADING_PREFIX.test(line)) return true;
-  if (isTreeLine(line)) return true;
-  if (matchListStart(line) !== null) return true;
-  if (line.trimStart().startsWith("|") && parseTableAt(lines, index) !== null) return true;
+  if (line.trim().length === 0) {
+    return true;
+  }
+  if (FENCE_OPEN.test(line) || THEMATIC_BREAK.test(line)) {
+    return true;
+  }
+  if (BLOCKQUOTE_LINE.test(line) || HEADING_PREFIX.test(line)) {
+    return true;
+  }
+  if (isTreeLine(line)) {
+    return true;
+  }
+  if (matchListStart(line) !== null) {
+    return true;
+  }
+  if (line.trimStart().startsWith("|") && parseTableAt(lines, index) !== null) {
+    return true;
+  }
   return false;
 }
 
 function toListSubItem(item: ListItem): ListSubItem {
   const sub: ListSubItem = { chips: item.chips, body: item.body };
-  if (item.markerLabel !== undefined) sub.markerLabel = item.markerLabel;
-  if (item.tag !== undefined) sub.tag = item.tag;
-  if (item.leadMark !== undefined) sub.leadMark = item.leadMark;
+  if (item.markerLabel !== undefined) {
+    sub.markerLabel = item.markerLabel;
+  }
+  if (item.tag !== undefined) {
+    sub.tag = item.tag;
+  }
+  if (item.leadMark !== undefined) {
+    sub.leadMark = item.leadMark;
+  }
   return sub;
 }
 
@@ -111,17 +137,19 @@ function toListSubItem(item: ListItem): ListSubItem {
  * uses emphasis triggers so plain lists stay untouched in `<Markdown>`.
  */
 function consumeListAt(
-  lines: readonly string[],
+  lines: ReadonlyArray<string>,
   start: number,
   allowSubLists: boolean,
 ):
   | { block: Extract<EmphasisBlock, { type: "list" }>; next: number }
   | { block: null; next: number } {
   const opener = matchListStart(lines[start] ?? "");
-  if (opener === null) return { block: null, next: start };
+  if (opener === null) {
+    return { block: null, next: start };
+  }
 
   const startNumber = opener.kind === "ordered" ? Number(opener.markerLabel.slice(0, -1)) : 1;
-  const rawItems: RawListItem[] = [];
+  const rawItems: Array<RawListItem> = [];
   let index = start;
 
   while (index < lines.length) {
@@ -152,7 +180,9 @@ function consumeListAt(
         while (lookahead < lines.length && (lines[lookahead] ?? "").trim().length === 0) {
           lookahead += 1;
         }
-        if (lookahead >= lines.length || lookahead > index + 1) break;
+        if (lookahead >= lines.length || lookahead > index + 1) {
+          break;
+        }
         const afterBlank = lines[lookahead] ?? "";
         if (leadingSpaces(afterBlank) >= item.contentIndent) {
           item.continuation.push("");
@@ -177,14 +207,16 @@ function consumeListAt(
         index += 1;
         continue;
       }
-      if (startsBlock(lines, index)) break;
+      if (startsBlock(lines, index)) {
+        break;
+      }
       item.continuation.push(nextLine);
       index += 1;
     }
   }
 
   let hasDecoratedItem = false;
-  const items: ListItem[] = rawItems.map((raw) => {
+  const items: Array<ListItem> = rawItems.map((raw) => {
     const lead = extractLeadPrefix(raw.firstLine);
 
     let trimmedEnd = raw.continuation.length;
@@ -212,11 +244,17 @@ function consumeListAt(
     const bodyLines = [lead !== null ? lead.rest : raw.firstLine, ...bodyCont];
     const bodyText = normalizeInlinePills(bodyLines.join("\n").trim()).text;
     const item: ListItem = { chips: lead !== null ? lead.chips : [], body: bodyText };
-    if (opener.kind === "ordered") item.markerLabel = raw.markerLabel;
+    if (opener.kind === "ordered") {
+      item.markerLabel = raw.markerLabel;
+    }
     if (lead !== null) {
       hasDecoratedItem = true;
-      if (lead.tag !== undefined) item.tag = lead.tag;
-      if (lead.leadMark !== undefined) item.leadMark = lead.leadMark;
+      if (lead.tag !== undefined) {
+        item.tag = lead.tag;
+      }
+      if (lead.leadMark !== undefined) {
+        item.leadMark = lead.leadMark;
+      }
     }
     if (subList !== null) {
       item.subItems = subList.items.map((sub) => toListSubItem(sub));
@@ -226,7 +264,9 @@ function consumeListAt(
     return item;
   });
 
-  if (!hasDecoratedItem) return { block: null, next: index };
+  if (!hasDecoratedItem) {
+    return { block: null, next: index };
+  }
 
   const omitMarkers =
     opener.kind === "bullet" &&
@@ -244,27 +284,39 @@ function consumeListAt(
   };
 }
 
-function isParagraphBreak(lines: readonly string[], index: number): boolean {
+function isParagraphBreak(lines: ReadonlyArray<string>, index: number): boolean {
   const line = lines[index] ?? "";
-  if (startsBlock(lines, index)) return true;
+  if (startsBlock(lines, index)) {
+    return true;
+  }
   const trimmed = line.trim();
-  if (parseStepperLine(trimmed) !== null) return true;
-  if (parseGaugePrefix(trimmed) !== null) return true;
-  if (extractLeadPrefix(trimmed) !== null) return true;
+  if (parseStepperLine(trimmed) !== null) {
+    return true;
+  }
+  if (parseGaugePrefix(trimmed) !== null) {
+    return true;
+  }
+  if (extractLeadPrefix(trimmed) !== null) {
+    return true;
+  }
   return false;
 }
 
-function collectParagraphContinuation(
-  lines: readonly string[],
-  start: number,
-): {
-  extra: string[];
+interface ParagraphContinuation {
+  extra: Array<string>;
   next: number;
-} {
-  const extra: string[] = [];
+}
+
+function collectParagraphContinuation(
+  lines: ReadonlyArray<string>,
+  start: number,
+): ParagraphContinuation {
+  const extra: Array<string> = [];
   let index = start;
   while (index < lines.length) {
-    if (isParagraphBreak(lines, index)) break;
+    if (isParagraphBreak(lines, index)) {
+      break;
+    }
     extra.push(lines[index] ?? "");
     index += 1;
   }
@@ -282,12 +334,12 @@ type LineEvent =
   | { kind: "blank"; line: string; next: number }
   | { kind: "tree"; line: string; next: number }
   | { kind: "heading"; level: number; icon: string; title: string; next: number }
-  | { kind: "stepper"; steps: StepData[]; next: number }
+  | { kind: "stepper"; steps: Array<StepData>; next: number }
   | { kind: "gauge"; gauge: { filled: number; total: number }; body: string; next: number }
   | { kind: "chips"; block: Extract<EmphasisBlock, { type: "chips" }>; next: number }
   | { kind: "list"; block: Extract<EmphasisBlock, { type: "list" }>; next: number }
   | { kind: "table"; table: EmphasisTable; next: number }
-  | { kind: "markdown-lines"; lines: string[]; next: number };
+  | { kind: "markdown-lines"; lines: Array<string>; next: number };
 
 /**
  * The scanner's closed state set. `fence-open` isolates code blocks so emphasis
@@ -296,25 +348,41 @@ type LineEvent =
  */
 type ScanState =
   | { kind: "empty" }
-  | { kind: "markdown-open"; lines: string[] }
-  | { kind: "tree-open"; lines: string[] }
-  | { kind: "fence-open"; marker: string; lines: string[] };
+  | { kind: "markdown-open"; lines: Array<string> }
+  | { kind: "tree-open"; lines: Array<string> }
+  | { kind: "fence-open"; marker: string; lines: Array<string> };
 
 interface Step {
   state: ScanState;
-  emitted: EmphasisBlock[];
+  emitted: Array<EmphasisBlock>;
 }
 
-function markdownBlock(lines: readonly string[]): { blocks: EmphasisBlock[]; normalized: boolean } {
-  if (!lines.some((line) => line.trim().length > 0)) return { blocks: [], normalized: false };
+interface EmittedBlocks {
+  blocks: Array<EmphasisBlock>;
+  normalized: boolean;
+}
+
+interface TransitionResult {
+  step: Step;
+  normalized: boolean;
+}
+
+function markdownBlock(lines: ReadonlyArray<string>): EmittedBlocks {
+  if (!lines.some((line) => line.trim().length > 0)) {
+    return { blocks: [], normalized: false };
+  }
   const raw = lines.join("\n").replace(/^\n+/, "").replace(/\n+$/, "");
-  if (raw.length === 0) return { blocks: [], normalized: false };
+  if (raw.length === 0) {
+    return { blocks: [], normalized: false };
+  }
   const { text, changed } = normalizeInlinePills(raw);
   return { blocks: [{ type: "markdown", text }], normalized: changed };
 }
 
-function treeBlock(lines: string[]): EmphasisBlock[] {
-  if (lines.length === 0) return [];
+function treeBlock(lines: Array<string>): Array<EmphasisBlock> {
+  if (lines.length === 0) {
+    return [];
+  }
   return [{ type: "tree", lines }];
 }
 
@@ -326,7 +394,7 @@ function unhandled(event: never): never {
   throw new Error(`scanner event bug: ${JSON.stringify(event)}`);
 }
 
-function eventAt(lines: readonly string[], index: number, state: ScanState): LineEvent {
+function eventAt(lines: ReadonlyArray<string>, index: number, state: ScanState): LineEvent {
   const line = lines[index] ?? "";
 
   if (state.kind === "fence-open") {
@@ -361,7 +429,9 @@ function eventAt(lines: readonly string[], index: number, state: ScanState): Lin
 
   if (line.trimStart().startsWith("|")) {
     const table = parseTableAt(lines, index);
-    if (table !== null) return { kind: "table", table: table.table, next: table.next };
+    if (table !== null) {
+      return { kind: "table", table: table.table, next: table.next };
+    }
   }
 
   if (HEADING_PREFIX.test(line)) {
@@ -413,7 +483,9 @@ function eventAt(lines: readonly string[], index: number, state: ScanState): Lin
       type: "chips",
       chips: lead.chips,
     };
-    if (lead.tag !== undefined) block.tag = lead.tag;
+    if (lead.tag !== undefined) {
+      block.tag = lead.tag;
+    }
     if (body !== undefined) {
       block.body = body;
       if (isShortInlineBody(body, lead.tag !== undefined, lead.chips.length)) {
@@ -439,7 +511,7 @@ function eventAt(lines: readonly string[], index: number, state: ScanState): Lin
   return { kind: "markdown-lines", lines: [line], next: index + 1 };
 }
 
-function flushOpenState(state: ScanState): { blocks: EmphasisBlock[]; normalized: boolean } {
+function flushOpenState(state: ScanState): EmittedBlocks {
   if (state.kind === "markdown-open" || state.kind === "fence-open") {
     return markdownBlock(state.lines);
   }
@@ -449,7 +521,7 @@ function flushOpenState(state: ScanState): { blocks: EmphasisBlock[]; normalized
   return { blocks: [], normalized: false };
 }
 
-function emitBlock(state: ScanState, block: EmphasisBlock): { step: Step; normalized: boolean } {
+function emitBlock(state: ScanState, block: EmphasisBlock): TransitionResult {
   const flushed = flushOpenState(state);
   return {
     step: { state: { kind: "empty" }, emitted: [...flushed.blocks, block] },
@@ -457,7 +529,7 @@ function emitBlock(state: ScanState, block: EmphasisBlock): { step: Step; normal
   };
 }
 
-function transition(state: ScanState, event: LineEvent): { step: Step; normalized: boolean } {
+function transition(state: ScanState, event: LineEvent): TransitionResult {
   switch (event.kind) {
     case "fence-open":
       if (state.kind === "empty") {
@@ -519,7 +591,9 @@ function transition(state: ScanState, event: LineEvent): { step: Step; normalize
 
     case "blank":
       if (state.kind === "empty" || state.kind === "markdown-open") {
-        if (state.kind === "markdown-open") state.lines.push(event.line);
+        if (state.kind === "markdown-open") {
+          state.lines.push(event.line);
+        }
         return {
           step: { state, emitted: [] },
           normalized: false,
@@ -594,7 +668,9 @@ function transition(state: ScanState, event: LineEvent): { step: Step; normalize
         type: "gauge",
         gauge: event.gauge,
       };
-      if (event.body.length > 0) block.body = event.body;
+      if (event.body.length > 0) {
+        block.body = event.body;
+      }
       return emitBlock(state, block);
     }
 
@@ -627,10 +703,13 @@ const FOOTNOTE_DEFINITION = /^ {0,3}\[\^[^[\]\s]+\]:(?:\s|$)/;
 const REFERENCE_DEFINITION =
   /^ {0,3}\[(?!\s*\])(?:[^[\]\\]|\\.)+\]:\s*(?:<[^<>\n]*>|[^\s<>]+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/;
 
-function stepFenceMarker(
-  line: string,
-  fenceMarker: string | undefined,
-): { fenceMarker: string | undefined; insideFence: boolean; language: string } {
+interface FenceStep {
+  fenceMarker: string | undefined;
+  insideFence: boolean;
+  language: string;
+}
+
+function stepFenceMarker(line: string, fenceMarker: string | undefined): FenceStep {
   if (fenceMarker !== undefined) {
     const close = line.match(FENCE_OPEN);
     if (
@@ -669,8 +748,10 @@ function stripStreamingIncompleteTail(markdown: string): string {
   for (let index = 0; index < lines.length - 1; index += 1) {
     fenceMarker = stepFenceMarker(lines[index] ?? "", fenceMarker).fenceMarker;
   }
-  const finalLine = lines[lines.length - 1] ?? "";
-  if (stepFenceMarker(finalLine, fenceMarker).insideFence) return markdown;
+  const finalLine = lines.at(-1) ?? "";
+  if (stepFenceMarker(finalLine, fenceMarker).insideFence) {
+    return markdown;
+  }
 
   let cutIndex = -1;
   for (let index = 0; index < finalLine.length;) {
@@ -681,9 +762,13 @@ function stripStreamingIncompleteTail(markdown: string): string {
     }
     if (ch === "`") {
       let tickEnd = index;
-      while (finalLine[tickEnd] === "`") tickEnd += 1;
+      while (finalLine[tickEnd] === "`") {
+        tickEnd += 1;
+      }
       const closeIndex = findClosingTicks(finalLine, tickEnd, tickEnd - index);
-      if (closeIndex === -1) return markdown;
+      if (closeIndex === -1) {
+        return markdown;
+      }
       index = closeIndex + (tickEnd - index);
       continue;
     }
@@ -709,20 +794,30 @@ function stripStreamingIncompleteTail(markdown: string): string {
     index += 1;
   }
 
-  if (cutIndex === -1) return markdown;
+  if (cutIndex === -1) {
+    return markdown;
+  }
   const truncatedLine = finalLine.slice(0, cutIndex).replace(/[ \t]+$/, "");
-  if (lines.length === 1) return truncatedLine;
-  if (truncatedLine.length === 0) return lines.slice(0, -1).join("\n");
+  if (lines.length === 1) {
+    return truncatedLine;
+  }
+  if (truncatedLine.length === 0) {
+    return lines.slice(0, -1).join("\n");
+  }
   return [...lines.slice(0, -1), truncatedLine].join("\n");
 }
 
-function hasReferenceDefinition(lines: readonly string[]): boolean {
+function hasReferenceDefinition(lines: ReadonlyArray<string>): boolean {
   let fenceMarker: string | undefined;
   for (const line of lines) {
     const step = stepFenceMarker(line, fenceMarker);
     fenceMarker = step.fenceMarker;
-    if (step.insideFence) continue;
-    if (FOOTNOTE_DEFINITION.test(line) || REFERENCE_DEFINITION.test(line)) return true;
+    if (step.insideFence) {
+      continue;
+    }
+    if (FOOTNOTE_DEFINITION.test(line) || REFERENCE_DEFINITION.test(line)) {
+      return true;
+    }
   }
   return false;
 }
@@ -735,7 +830,9 @@ export function hasGenuiFence(markdown: string): boolean {
   let fenceMarker: string | undefined;
   for (const line of markdown.split("\n")) {
     const step = stepFenceMarker(line, fenceMarker);
-    if (step.language === "ui" || step.language === "app") return true;
+    if (step.language === "ui" || step.language === "app") {
+      return true;
+    }
     fenceMarker = step.fenceMarker;
   }
   return false;
@@ -747,25 +844,35 @@ export function hasGenuiFence(markdown: string): boolean {
  */
 export function parseEmphasis(markdown: string, phase: EmphasisData["phase"]): EmphasisData | null {
   const source = phase === "streaming" ? stripStreamingIncompleteTail(markdown) : markdown;
-  if (!mayHaveEmphasis(source)) return null;
+  if (!mayHaveEmphasis(source)) {
+    return null;
+  }
   const lines = source.split("\n");
-  if (hasReferenceDefinition(lines)) return null;
+  if (hasReferenceDefinition(lines)) {
+    return null;
+  }
   let state: ScanState = { kind: "empty" };
-  const blocks: EmphasisBlock[] = [];
+  const blocks: Array<EmphasisBlock> = [];
   let anyNormalized = false;
 
   for (let index = 0; index < lines.length;) {
     const event = eventAt(lines, index, state);
     const { step, normalized } = transition(state, event);
     blocks.push(...step.emitted);
-    if (normalized) anyNormalized = true;
+    if (normalized) {
+      anyNormalized = true;
+    }
     state = step.state;
     index = event.next;
   }
   const tail = flushOpenState(state);
   blocks.push(...tail.blocks);
-  if (tail.normalized) anyNormalized = true;
+  if (tail.normalized) {
+    anyNormalized = true;
+  }
 
-  if (!anyNormalized && blocks.every((block) => block.type === "markdown")) return null;
+  if (!anyNormalized && blocks.every((block) => block.type === "markdown")) {
+    return null;
+  }
   return { phase, blocks };
 }

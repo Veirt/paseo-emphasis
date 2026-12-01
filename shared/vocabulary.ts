@@ -6,7 +6,7 @@ import type { EmphasisTone } from "./emphasis";
  */
 export const VOCABULARY: Record<
   Exclude<EmphasisTone, "neutral" | "action">,
-  { core: string[]; also: string[] }
+  { core: Array<string>; also: Array<string> }
 > = {
   error: {
     core: ["Failed", "Blocked", "Broken", "Unsafe"],

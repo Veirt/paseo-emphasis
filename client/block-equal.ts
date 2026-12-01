@@ -11,16 +11,22 @@ import type {
 } from "../shared/emphasis";
 
 function sameArray<T>(
-  a: readonly T[],
-  b: readonly T[],
+  a: ReadonlyArray<T>,
+  b: ReadonlyArray<T>,
   equal: (left: T, right: T) => boolean,
 ): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
+  if (a === b) {
+    return true;
+  }
+  if (a.length !== b.length) {
+    return false;
+  }
   for (let index = 0; index < a.length; index += 1) {
     const left = a[index];
     const right = b[index];
-    if (left === undefined || right === undefined || !equal(left, right)) return false;
+    if (left === undefined || right === undefined || !equal(left, right)) {
+      return false;
+    }
   }
   return true;
 }
@@ -34,8 +40,12 @@ function samePill(a: PillData, b: PillData): boolean {
 }
 
 function sameTag(a: TagData | undefined, b: TagData | undefined): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined) return false;
+  if (a === b) {
+    return true;
+  }
+  if (a === undefined || b === undefined) {
+    return false;
+  }
   return a.label === b.label && a.tone === b.tone;
 }
 
@@ -43,7 +53,7 @@ function sameGauge(a: GaugeData, b: GaugeData): boolean {
   return a.filled === b.filled && a.total === b.total;
 }
 
-export function sameSteps(a: readonly StepData[], b: readonly StepData[]): boolean {
+export function sameSteps(a: ReadonlyArray<StepData>, b: ReadonlyArray<StepData>): boolean {
   return sameArray(
     a,
     b,
@@ -66,16 +76,28 @@ function sameListSubItem(a: ListSubItem, b: ListSubItem): boolean {
 }
 
 function sameListItem(a: ListItem, b: ListItem): boolean {
-  if (!sameListSubItem(a, b)) return false;
-  if (a.subOrdered !== b.subOrdered || a.subOmitMarkers !== b.subOmitMarkers) return false;
-  if (a.subItems === undefined && b.subItems === undefined) return true;
-  if (a.subItems === undefined || b.subItems === undefined) return false;
+  if (!sameListSubItem(a, b)) {
+    return false;
+  }
+  if (a.subOrdered !== b.subOrdered || a.subOmitMarkers !== b.subOmitMarkers) {
+    return false;
+  }
+  if (a.subItems === undefined && b.subItems === undefined) {
+    return true;
+  }
+  if (a.subItems === undefined || b.subItems === undefined) {
+    return false;
+  }
   return sameArray(a.subItems, b.subItems, sameListSubItem);
 }
 
 function sameCell(a: TableCell, b: TableCell): boolean {
-  if (a === b) return true;
-  if (a.kind !== b.kind) return false;
+  if (a === b) {
+    return true;
+  }
+  if (a.kind !== b.kind) {
+    return false;
+  }
   switch (a.kind) {
     case "markdown":
       return b.kind === "markdown" && a.text === b.text;
@@ -91,7 +113,9 @@ function sameCell(a: TableCell, b: TableCell): boolean {
 }
 
 export function sameTable(a: EmphasisTable, b: EmphasisTable): boolean {
-  if (a === b) return true;
+  if (a === b) {
+    return true;
+  }
   return (
     sameArray(a.aligns, b.aligns, sameString) &&
     sameArray(a.header, b.header, sameCell) &&
@@ -99,7 +123,7 @@ export function sameTable(a: EmphasisTable, b: EmphasisTable): boolean {
   );
 }
 
-export function sameStrings(a: readonly string[], b: readonly string[]): boolean {
+export function sameStrings(a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean {
   return sameArray(a, b, sameString);
 }
 

@@ -1,4 +1,5 @@
-import { useSettings, type PluginSurfaceProps } from "@getpaseo/plugin/client";
+import { useSettings } from "@getpaseo/plugin/client";
+import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { SettingsCard, SettingsSection, SettingsSwitch } from "@getpaseo/plugin/client/ui";
 import { Text, View } from "react-native";
 import { emphasisSettings } from "../shared/settings";
@@ -29,7 +30,7 @@ export function EmphasisSettingsScreen({ theme, layout }: PluginSurfaceProps) {
     );
   }
 
-  const { values, revision, save, saving, saveError } = settings;
+  const { values, revision, saving, saveError } = settings;
 
   return (
     <View style={{ gap }}>
@@ -42,10 +43,15 @@ export function EmphasisSettingsScreen({ theme, layout }: PluginSurfaceProps) {
             disabled={saving}
             error={saveError}
             onValueChange={(autoInstructions) => {
-              if (saving) return;
-              void save({ ...values, autoInstructions }, revision).catch((error: unknown) => {
-                console.error("emphasis settings save failed", error);
-              });
+              if (saving) {
+                return;
+              }
+              void settings
+                .save({ ...values, autoInstructions }, revision)
+                .catch((error: unknown) => {
+                  // oxlint-disable-next-line no-console -- log unexpected host IPC save rejections
+                  console.error("emphasis settings save failed", error);
+                });
             }}
           />
         </SettingsCard>

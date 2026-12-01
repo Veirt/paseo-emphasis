@@ -209,7 +209,7 @@ describe("parseEmphasis block delegation", () => {
     expect(streamedInlineCode?.blocks[1]).toEqual({ type: "markdown", text: "`[[Unclosed" });
 
     const streamedEscaped = parseEmphasis("[[Done]] ok\n\n\\[[Unclosed", "streaming");
-    expect(streamedEscaped?.blocks[1]).toEqual({ type: "markdown", text: "\\[[Unclosed" });
+    expect(streamedEscaped?.blocks[1]).toEqual({ type: "markdown", text: String.raw`\[[Unclosed` });
 
     const completeUnclosed = parseEmphasis("[[Done]] ok\n\n[[Unclosed", "complete");
     expect(completeUnclosed?.blocks[1]).toEqual({ type: "markdown", text: "[[Unclosed" });

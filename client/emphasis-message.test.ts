@@ -1,5 +1,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import type React from "react";
+import { isValidElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("react-native", () => ({
@@ -16,7 +18,7 @@ vi.mock("@getpaseo/plugin/client/ui", () => ({
 }));
 
 vi.mock("react", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("react")>();
+  const actual = await importOriginal<typeof React>();
   return {
     ...actual,
     useMemo: <T>(factory: () => T) => factory(),
@@ -42,54 +44,95 @@ const DARK_THEME: PluginTheme = {
   },
 };
 
+interface ElementPropsSnapshot {
+  style?: unknown;
+  testID?: string;
+  children?: ReactNode;
+}
+
+function isReactNode(value: unknown): value is ReactNode {
+  if (
+    value === null ||
+    value === undefined ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return true;
+  }
+  if (Array.isArray(value)) {
+    return value.every((entry) => isReactNode(entry));
+  }
+  return isValidElement(value);
+}
+
+function isReactNodeArray(value: ReactNode): value is ReadonlyArray<ReactNode> {
+  return Array.isArray(value);
+}
+
+function isFunctionComponent(value: ReactElement["type"]): value is (props: unknown) => ReactNode {
+  return typeof value === "function";
+}
+
+function isCallableComponent(value: unknown): value is (props: unknown) => ReactNode {
+  return typeof value === "function";
+}
+
 function expandElement(node: ReactNode): ReactNode {
-  if (node === null || node === undefined || typeof node !== "object") return node;
-  if (Array.isArray(node)) return node.map((child) => expandElement(child));
-  if (!isValidElement(node)) return node;
-  if (typeof node.type === "function") {
-    const fn = node.type as (props: unknown) => ReactNode; // SAFETY: React function component element
-    return expandElement(fn(node.props));
+  if (node === null || node === undefined || typeof node !== "object") {
+    return node;
+  }
+  if (isReactNodeArray(node)) {
+    return node.map((child) => expandElement(child));
+  }
+  if (!isValidElement(node)) {
+    return node;
+  }
+  if (isFunctionComponent(node.type)) {
+    return expandElement(node.type(node.props));
   }
   const elementType: unknown = node.type;
-  if (typeof elementType === "object" && elementType !== null && "type" in elementType) {
-    const inner: unknown = Reflect.get(elementType, "type");
-    if (typeof inner === "function") {
-      const fn = inner as (props: unknown) => ReactNode; // SAFETY: React.memo component wrapper
-      return expandElement(fn(node.props));
-    }
+  if (
+    typeof elementType === "object" &&
+    elementType !== null &&
+    "type" in elementType &&
+    isCallableComponent(elementType.type)
+  ) {
+    return expandElement(elementType.type(node.props));
   }
   const propsObj = typeof node.props === "object" && node.props !== null ? node.props : {};
   const rawProps = readProps(node);
   return { ...node, props: { ...propsObj, children: expandElement(rawProps.children) } };
 }
 
-function readProps(element: ReactElement): {
-  style?: unknown;
-  testID?: string;
-  children?: ReactNode;
-} {
+function readProps(element: ReactElement): ElementPropsSnapshot {
   const props = element.props;
-  if (typeof props !== "object" || props === null) return {};
+  if (typeof props !== "object" || props === null) {
+    return {};
+  }
   const style = "style" in props ? props.style : undefined;
   const rawTestID = "testID" in props ? props.testID : undefined;
-  const children = "children" in props ? props.children : undefined;
+  const rawChildren = "children" in props ? props.children : undefined;
   return {
     style,
     testID: typeof rawTestID === "string" ? rawTestID : undefined,
-    children:
-      isValidElement(children) || Array.isArray(children) || typeof children === "string"
-        ? (children as ReactNode) // SAFETY: validated React child or array/string from props
-        : undefined,
+    children: isReactNode(rawChildren) ? rawChildren : undefined,
   };
 }
 
 function flattenTextColors(node: ReactNode, out: Array<string | undefined>): void {
-  if (node === null || node === undefined || typeof node !== "object") return;
-  if (Array.isArray(node)) {
-    for (const child of node) flattenTextColors(child, out);
+  if (node === null || node === undefined || typeof node !== "object") {
     return;
   }
-  if (!isValidElement(node)) return;
+  if (isReactNodeArray(node)) {
+    for (const child of node) {
+      flattenTextColors(child, out);
+    }
+    return;
+  }
+  if (!isValidElement(node)) {
+    return;
+  }
   const { style, children } = readProps(node);
   if (node.type === "Text") {
     const styles = Array.isArray(style) ? style : [style];
@@ -97,7 +140,9 @@ function flattenTextColors(node: ReactNode, out: Array<string | undefined>): voi
     for (const entry of styles) {
       if (entry && typeof entry === "object" && "color" in entry) {
         const value = entry.color;
-        if (typeof value === "string") color = value;
+        if (typeof value === "string") {
+          color = value;
+        }
       }
     }
     out.push(color);
@@ -106,11 +151,15 @@ function flattenTextColors(node: ReactNode, out: Array<string | undefined>): voi
 }
 
 function countElementType(node: ReactNode, type: string): number {
-  if (node === null || node === undefined || typeof node !== "object") return 0;
-  if (Array.isArray(node)) {
-    return node.reduce((sum, child) => sum + countElementType(child, type), 0);
+  if (node === null || node === undefined || typeof node !== "object") {
+    return 0;
   }
-  if (!isValidElement(node)) return 0;
+  if (isReactNodeArray(node)) {
+    return node.reduce<number>((sum, child) => sum + countElementType(child, type), 0);
+  }
+  if (!isValidElement(node)) {
+    return 0;
+  }
   const { children } = readProps(node);
   const self = node.type === type ? 1 : 0;
   return self + countElementType(children, type);
@@ -147,7 +196,9 @@ describe("EmphasisMessage", () => {
 
       const data = parseEmphasis(source, "complete");
       expect(data).not.toBeNull();
-      if (data === null) return;
+      if (data === null) {
+        return;
+      }
 
       const tree = expandElement(
         EmphasisMessage({
@@ -164,7 +215,9 @@ describe("EmphasisMessage", () => {
         isValidElement(tree) && typeof tree.props === "object" && tree.props !== null
           ? tree.props
           : undefined;
-      expect(rootProps ? Reflect.get(rootProps, "testID") : undefined).toBe("assistant-message");
+      expect(rootProps && "testID" in rootProps ? rootProps.testID : undefined).toBe(
+        "assistant-message",
+      );
       const colors: Array<string | undefined> = [];
       flattenTextColors(tree, colors);
       expect(colors.length).toBeGreaterThan(0);
@@ -172,16 +225,18 @@ describe("EmphasisMessage", () => {
       expect(colors).toContain(DARK_THEME.colors.foregroundMuted);
       expect(countElementType(tree, "Markdown")).toBe(5);
       expect(countElementType(tree, "StreamedText")).toBe(4);
-      const texts: string[] = [];
-      const a11yLabels: string[] = [];
-      const headerRoles: number[] = [];
+      const texts: Array<string> = [];
+      const a11yLabels: Array<string> = [];
+      const headerRoles: Array<number> = [];
       const collect = (node: ReactNode): void => {
         if (typeof node === "string") {
           texts.push(node);
           return;
         }
         if (Array.isArray(node)) {
-          for (const child of node) collect(child);
+          for (const child of node) {
+            collect(child);
+          }
           return;
         }
         if (isValidElement(node)) {
@@ -212,7 +267,9 @@ describe("EmphasisMessage", () => {
     const source = ["[[Done]] first block", "", "[[In progress]] trailing block"].join("\n");
     const data = parseEmphasis(source, "streaming");
     expect(data).not.toBeNull();
-    if (data === null) return;
+    if (data === null) {
+      return;
+    }
 
     const tree = expandElement(
       EmphasisMessage({
@@ -227,20 +284,25 @@ describe("EmphasisMessage", () => {
 
     const streamedPhases: Array<string | undefined> = [];
     const collectPhases = (node: ReactNode): void => {
-      if (node === null || node === undefined || typeof node !== "object") return;
-      if (Array.isArray(node)) {
-        for (const child of node) collectPhases(child);
+      if (node === null || node === undefined || typeof node !== "object") {
         return;
       }
-      if (!isValidElement(node)) return;
+      if (Array.isArray(node)) {
+        for (const child of node) {
+          collectPhases(child);
+        }
+        return;
+      }
+      if (!isValidElement(node)) {
+        return;
+      }
       const props = typeof node.props === "object" && node.props !== null ? node.props : undefined;
       if (node.type === "StreamedText" && props && "phase" in props) {
         const phase = props.phase;
         streamedPhases.push(typeof phase === "string" ? phase : undefined);
       }
-      if (props && "children" in props) {
-        // SAFETY: inspecting React element children in test helper.
-        collectPhases(props.children as ReactNode);
+      if (props && "children" in props && isReactNode(props.children)) {
+        collectPhases(props.children);
       }
     };
     collectPhases(tree);
@@ -284,7 +346,9 @@ describe("EmphasisMessage", () => {
     const second = parseEmphasis(`${source}\n\nTrailing streaming chunk`, "streaming");
     expect(first).not.toBeNull();
     expect(second).not.toBeNull();
-    if (!first || !second) return;
+    if (!first || !second) {
+      return;
+    }
 
     const firstList = first.blocks[0];
     const secondList = second.blocks[0];
