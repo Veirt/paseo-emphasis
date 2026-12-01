@@ -19,7 +19,9 @@ hooks = [
     "ts",
     "tsx",
   ] },
-  { id = "typecheck", name = "typecheck", entry = "bun run typecheck", language = "system", stages = [
-    "manual",
-  ], pass_filenames = false },
+  { id = "typecheck", name = "typecheck", entry = "bun run typecheck", language = "system", pass_filenames = false },
+  { id = "test", name = "vitest", entry = "bun run test", language = "system", pass_filenames = false, types_or = [
+    "ts",
+    "tsx",
+  ] },
 ]

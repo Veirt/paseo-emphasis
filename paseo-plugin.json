@@ -1,8 +1,8 @@
 {
   "id": "emphasis",
   "name": "Emphasis",
-  "description": "Renders agent replies written with emphasis markup as native Paseo UI: status pills, icon-headed labels, colored emphasis. Teaches agents the format through reply guidance.",
+  "description": "Renders agent replies written with emphasis markup as native Paseo UI: status pills, icon headings, action badges, steppers, gauges, trees, and tables.",
   "requirements": {
-    "paseo": ">=0.16.0"
+    "paseo": ">=0.18.2"
   }
 }

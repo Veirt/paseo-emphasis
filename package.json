@@ -2,7 +2,7 @@
   "name": "paseo-emphasis",
   "version": "0.1.0",
   "private": true,
-  "description": "Paseo plugin that renders assistant replies with emphasis markup (status pills, label icons, colored emphasis) and teaches agents the format.",
+  "description": "Paseo plugin that renders assistant replies with emphasis markup (status pills, icon headings, action badges, steppers, gauges, trees, and tables) and teaches agents the format.",
   "license": "MIT",
   "files": [
     "paseo-plugin.json",
@@ -21,10 +21,11 @@
     "lint": "oxlint .",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check": "bun run typecheck && bun run lint && bun run format:check && bun run test"
   },
   "devDependencies": {
-    "@getpaseo/plugin": "0.16.0",
+    "@getpaseo/plugin": "0.18.2",
     "@types/react": "~19.2.0",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
