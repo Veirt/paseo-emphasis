@@ -165,8 +165,8 @@ interface EmphasisStyles {
   codePanel: ViewStyle;
   codeLine: TextStyle;
   treeRail: TextStyle;
+  inlineText: TextStyle;
   tableHeaderText: TextStyle;
-  copyButton: ViewStyle;
 }
 
 export interface RenderKit {
@@ -310,13 +310,12 @@ export function buildStyles(
     treeRail: {
       color: theme.foregroundMuted,
     },
+    inlineText: {
+      fontSize: compact ? 16 : 17,
+      lineHeight: compact ? 22 : 24,
+    },
     tableHeaderText: {
       fontWeight: "600",
-    },
-    copyButton: {
-      alignSelf: "flex-start",
-      padding: 4,
-      opacity: 0.75,
     },
   };
 }

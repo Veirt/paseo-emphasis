@@ -1,7 +1,7 @@
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { Fragment, memo, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import type { EmphasisBlock, ListItem, StepData } from "../shared/emphasis";
+import type { EmphasisBlock, EmphasisData, ListItem, StepData } from "../shared/emphasis";
 import {
   sameChips,
   sameGaugeBlock,
@@ -67,12 +67,20 @@ export const HeadingBlock = memo(
 
 /** A pill strip / scoreboard, optionally paired with short inline text or full-width `<Markdown>`. */
 export const ChipsBlock = memo(
-  function ChipsBlock({ block, kit }: { block: ChipsBlock; kit: RenderKit }): ReactNode {
+  function ChipsBlock({
+    block,
+    kit,
+    phase,
+  }: {
+    block: ChipsBlock;
+    kit: RenderKit;
+    phase: EmphasisData["phase"];
+  }): ReactNode {
     if (block.inline && block.body !== undefined) {
       return (
         <View style={kit.styles.chipInlineRow}>
           {block.chips.map((chip, index) => renderChip(chip, kit, index))}
-          {renderShortInlineText(block.body)}
+          {renderShortInlineText(block.body, kit, phase)}
         </View>
       );
     }
@@ -87,7 +95,8 @@ export const ChipsBlock = memo(
       </View>
     );
   },
-  (prev, next) => prev.kit === next.kit && sameChips(prev.block, next.block),
+  (prev, next) =>
+    prev.kit === next.kit && prev.phase === next.phase && sameChips(prev.block, next.block),
 );
 
 function isShortStatusListItem(item: ListItem, compact: boolean): boolean {
@@ -101,7 +110,15 @@ function isShortStatusListItem(item: ListItem, compact: boolean): boolean {
  * full-width `<Markdown>` inside each item, eliminating column crushing and bullet zig-zag.
  */
 export const ListBlock = memo(
-  function ListBlock({ block, kit }: { block: ListBlock; kit: RenderKit }): ReactNode {
+  function ListBlock({
+    block,
+    kit,
+    phase,
+  }: {
+    block: ListBlock;
+    kit: RenderKit;
+    phase: EmphasisData["phase"];
+  }): ReactNode {
     const allShortSingleChip =
       block.omitMarkers && block.items.every((item) => isShortStatusListItem(item, kit.compact));
     const hasNestedOrMultiLine = block.items.some((item) => item.body.includes("\n"));
@@ -110,6 +127,8 @@ export const ListBlock = memo(
       <View style={hasNestedOrMultiLine ? kit.styles.listRich : kit.styles.list}>
         {block.items.map((item, index) => {
           const hasHeader = item.chips.length > 0 || item.tag !== undefined;
+          const itemPhase: EmphasisData["phase"] =
+            index === block.items.length - 1 ? phase : "complete";
           return (
             <View key={index} style={kit.styles.listRow}>
               {block.omitMarkers ? null : (
@@ -121,7 +140,7 @@ export const ListBlock = memo(
                 {allShortSingleChip ? (
                   <View style={kit.styles.chipInlineRow}>
                     {item.chips.map((chip, chipIndex) => renderChip(chip, kit, chipIndex))}
-                    {renderShortInlineText(item.body)}
+                    {renderShortInlineText(item.body, kit, itemPhase)}
                   </View>
                 ) : (
                   <>
@@ -141,7 +160,8 @@ export const ListBlock = memo(
       </View>
     );
   },
-  (prev, next) => prev.kit === next.kit && sameList(prev.block, next.block),
+  (prev, next) =>
+    prev.kit === next.kit && prev.phase === next.phase && sameList(prev.block, next.block),
 );
 
 /** Chips joined by same-scale chevrons, replacing `→` glyphs between pipeline steps. */
@@ -191,7 +211,15 @@ export const StepperBlock = memo(
 );
 
 export const GaugeBlockView = memo(
-  function GaugeBlockView({ block, kit }: { block: GaugeBlock; kit: RenderKit }): ReactNode {
+  function GaugeBlockView({
+    block,
+    kit,
+    phase,
+  }: {
+    block: GaugeBlock;
+    kit: RenderKit;
+    phase: EmphasisData["phase"];
+  }): ReactNode {
     const { styles, colors } = kit;
     const bar = (
       <MiniBar
@@ -210,7 +238,7 @@ export const GaugeBlockView = memo(
       return (
         <View style={styles.gaugeRow}>
           {bar}
-          {renderShortInlineText(block.body)}
+          {renderShortInlineText(block.body, kit, phase)}
         </View>
       );
     }
@@ -221,7 +249,8 @@ export const GaugeBlockView = memo(
       </View>
     );
   },
-  (prev, next) => prev.kit === next.kit && sameGaugeBlock(prev.block, next.block),
+  (prev, next) =>
+    prev.kit === next.kit && prev.phase === next.phase && sameGaugeBlock(prev.block, next.block),
 );
 
 const TREE_RAIL_PREFIX = /^((?:[│|]\s*|\s+)*[├└]──\s*|(?:\s*[│|]\s*)+)(.*)$/;

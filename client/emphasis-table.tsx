@@ -3,6 +3,7 @@ import { memo, type ReactNode, useMemo } from "react";
 import { ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 import type {
   EmphasisAlign,
+  EmphasisData,
   EmphasisTable as EmphasisTableData,
   TableCell,
 } from "../shared/emphasis";
@@ -50,11 +51,21 @@ function rowAlignment(align: EmphasisAlign): ViewStyle | undefined {
   return undefined;
 }
 
-function renderMarkdownCell(text: string, isHeader: boolean, kit: RenderKit): ReactNode {
+function renderMarkdownCell(
+  text: string,
+  isHeader: boolean,
+  kit: RenderKit,
+  phase: EmphasisData["phase"],
+): ReactNode {
   const trimmed = text.trim();
   if (trimmed.length === 0) return null;
   if (isPlainProse(trimmed)) {
-    return renderShortInlineText(trimmed, isHeader ? kit.styles.tableHeaderText : undefined);
+    return renderShortInlineText(
+      trimmed,
+      kit,
+      phase,
+      isHeader ? kit.styles.tableHeaderText : undefined,
+    );
   }
   if (isHeader && !/[`[\]*_~<>]/.test(trimmed)) {
     return <Markdown>{`**${trimmed}**`}</Markdown>;
@@ -67,15 +78,17 @@ function CellContent({
   kit,
   align,
   isHeader,
+  phase,
 }: {
   cell: TableCell;
   kit: RenderKit;
   align: EmphasisAlign;
   isHeader: boolean;
+  phase: EmphasisData["phase"];
 }) {
   switch (cell.kind) {
     case "markdown":
-      return renderMarkdownCell(cell.text, isHeader, kit);
+      return renderMarkdownCell(cell.text, isHeader, kit, phase);
     case "stepper":
       return renderStepperRow(cell.steps, kit, "cell-stepper");
     case "gauge":
@@ -89,13 +102,13 @@ function CellContent({
             track={tinted(kit.colors.foreground, 0x1f)}
             maxSegments={12}
           />
-          {cell.text ? renderShortInlineText(cell.text) : null}
+          {cell.text ? renderShortInlineText(cell.text, kit, phase) : null}
         </View>
       );
     case "mark":
       return (
         <View style={[{ flexDirection: "row", alignItems: "center", gap: 6 }, rowAlignment(align)]}>
-          {cell.text ? renderShortInlineText(cell.text) : null}
+          {cell.text ? renderShortInlineText(cell.text, kit, phase) : null}
           <Icon
             name={markIcon(cell.pass)}
             size={kit.iconSize + 1}
@@ -117,7 +130,7 @@ function CellContent({
           {cell.chips.map((chip, index) => renderChip(chip, kit, index))}
           {cell.text ? (
             isPlainProse(cell.text) ? (
-              renderShortInlineText(cell.text)
+              renderShortInlineText(cell.text, kit, phase)
             ) : (
               <Markdown>{cell.text}</Markdown>
             )
@@ -140,7 +153,15 @@ function cellBox(weight: number, compact: boolean, align: EmphasisAlign): ViewSt
 
 /** A decorated GFM table rendered with native chip/gauge/mark cells and `<Markdown>` prose cells. */
 export const EmphasisTable = memo(
-  function EmphasisTable({ table, kit }: { table: EmphasisTableData; kit: RenderKit }): ReactNode {
+  function EmphasisTable({
+    table,
+    kit,
+    phase,
+  }: {
+    table: EmphasisTableData;
+    kit: RenderKit;
+    phase: EmphasisData["phase"];
+  }): ReactNode {
     const { colors, compact } = kit;
     const weights = useMemo(() => columnWeights(table), [table]);
     return (
@@ -159,37 +180,48 @@ export const EmphasisTable = memo(
               const align = table.aligns[index] ?? "none";
               return (
                 <View key={index} style={cellBox(weights[index] ?? 6, compact, align)}>
-                  <CellContent cell={cell} kit={kit} align={align} isHeader />
+                  <CellContent cell={cell} kit={kit} align={align} isHeader phase="complete" />
                 </View>
               );
             })}
           </View>
-          {table.rows.map((row, rowIndex) => (
-            <View
-              key={rowIndex}
-              style={{
-                flexDirection: "row",
-                backgroundColor: rowIndex % 2 === 0 ? colors.surface0 : colors.surface1,
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderTopColor: colors.border,
-              }}
-            >
-              {row.map((cell, columnIndex) => {
-                const align = table.aligns[columnIndex] ?? "none";
-                return (
-                  <View
-                    key={columnIndex}
-                    style={cellBox(weights[columnIndex] ?? 6, compact, align)}
-                  >
-                    <CellContent cell={cell} kit={kit} align={align} isHeader={false} />
-                  </View>
-                );
-              })}
-            </View>
-          ))}
+          {table.rows.map((row, rowIndex) => {
+            const rowPhase: EmphasisData["phase"] =
+              rowIndex === table.rows.length - 1 ? phase : "complete";
+            return (
+              <View
+                key={rowIndex}
+                style={{
+                  flexDirection: "row",
+                  backgroundColor: rowIndex % 2 === 0 ? colors.surface0 : colors.surface1,
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: colors.border,
+                }}
+              >
+                {row.map((cell, columnIndex) => {
+                  const align = table.aligns[columnIndex] ?? "none";
+                  return (
+                    <View
+                      key={columnIndex}
+                      style={cellBox(weights[columnIndex] ?? 6, compact, align)}
+                    >
+                      <CellContent
+                        cell={cell}
+                        kit={kit}
+                        align={align}
+                        isHeader={false}
+                        phase={rowPhase}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+            );
+          })}
         </View>
       </ScrollView>
     );
   },
-  (prev, next) => prev.kit === next.kit && sameTable(prev.table, next.table),
+  (prev, next) =>
+    prev.kit === next.kit && prev.phase === next.phase && sameTable(prev.table, next.table),
 );

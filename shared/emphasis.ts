@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const EMPHASIS_KIND = "emphasis";
-export const EMPHASIS_VERSION = 1;
+export const EMPHASIS_VERSION = 2;
 
 export const emphasisToneSchema = z.enum([
   "success",
@@ -101,8 +101,6 @@ export const emphasisBlockSchema = z.discriminatedUnion("type", [
 ]);
 
 export const emphasisDataSchema = z.object({
-  /** The original assistant markdown, kept verbatim for copy. */
-  text: z.string(),
   phase: z.enum(["streaming", "complete"]),
   blocks: z.array(emphasisBlockSchema),
 });

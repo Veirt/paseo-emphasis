@@ -577,6 +577,40 @@ function mayHaveEmphasis(markdown: string): boolean {
   );
 }
 
+const FENCE_WITH_INFO = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/;
+
+/**
+ * True when `markdown` contains a top-level ```` ```ui ```` or ```` ```app ```` fence
+ * (closed or still streaming) outside any enclosing outer fence.
+ */
+export function hasGenuiFence(markdown: string): boolean {
+  let fenceMarker: string | undefined;
+  for (const line of markdown.split("\n")) {
+    if (fenceMarker !== undefined) {
+      const close = line.match(FENCE_OPEN);
+      if (
+        close?.[1] !== undefined &&
+        close[1][0] === fenceMarker[0] &&
+        close[1].length >= fenceMarker.length &&
+        line.slice(close[0].length).trim().length === 0
+      ) {
+        fenceMarker = undefined;
+      }
+      continue;
+    }
+    const open = line.match(FENCE_WITH_INFO);
+    if (open?.[1] === undefined) continue;
+    const marker = open[1];
+    const rest = open[2] ?? "";
+    if (marker[0] === "`" && rest.includes("`")) continue;
+    const langMatch = rest.trimStart().match(/^([A-Za-z0-9_-]*)/);
+    const language = (langMatch?.[1] ?? "").toLowerCase();
+    if (language === "ui" || language === "app") return true;
+    fenceMarker = marker;
+  }
+  return false;
+}
+
 /**
  * Parses assistant markdown into renderable blocks, or returns null when the message carries
  * nothing this plugin decorates (keeping Paseo's built-in `AssistantMessage` and turn footer).
@@ -601,5 +635,5 @@ export function parseEmphasis(markdown: string, phase: EmphasisData["phase"]): E
   if (tail.normalized) anyNormalized = true;
 
   if (!anyNormalized && blocks.every((block) => block.type === "markdown")) return null;
-  return { text: markdown, phase, blocks };
+  return { phase, blocks };
 }

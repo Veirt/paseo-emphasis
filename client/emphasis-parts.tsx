@@ -1,7 +1,7 @@
 import { Icon, Markdown, StreamedText } from "@getpaseo/plugin/client/ui";
 import { memo, type ReactNode } from "react";
 import { Text, type TextStyle, View } from "react-native";
-import type { GaugeData, PillData, TagData } from "../shared/emphasis";
+import type { EmphasisData, GaugeData, PillData, TagData } from "../shared/emphasis";
 import {
   ZERO_COUNT,
   markIcon,
@@ -129,8 +129,15 @@ export function renderMarkdownBody(text: string): ReactNode {
 }
 
 /** Single-line plain prose matching Paseo's UI font and line height without wrapping lag. */
-export function renderShortInlineText(text: string, style?: TextStyle): ReactNode {
-  return <StreamedText text={text} phase="complete" selectable style={style} />;
+export function renderShortInlineText(
+  text: string,
+  kit: RenderKit,
+  phase: EmphasisData["phase"] = "complete",
+  style?: TextStyle,
+): ReactNode {
+  return (
+    <StreamedText text={text} phase={phase} selectable style={[kit.styles.inlineText, style]} />
+  );
 }
 
 /** A list marker or status mark rendered in the 20px list gutter. */

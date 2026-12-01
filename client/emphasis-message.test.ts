@@ -65,8 +65,9 @@ function expandElement(node: ReactNode): ReactNode {
       return expandElement(fn(node.props));
     }
   }
+  const propsObj = typeof node.props === "object" && node.props !== null ? node.props : {};
   const rawProps = readProps(node);
-  return { ...node, props: { ...rawProps, children: expandElement(rawProps.children) } };
+  return { ...node, props: { ...propsObj, children: expandElement(rawProps.children) } };
 }
 
 function readProps(element: ReactElement): {
@@ -162,7 +163,7 @@ describe("EmphasisMessage", () => {
           host: { id: "host-1", label: "Local" },
           layout: { compact, platform: "web" },
           timestamp: new Date("2026-11-18T00:00:00Z"),
-          item: { type: "plugin", kind: "emphasis", version: 1, data },
+          item: { type: "plugin", kind: "emphasis", version: 2, data },
         }),
       );
 
@@ -176,10 +177,50 @@ describe("EmphasisMessage", () => {
       expect(colors.length).toBeGreaterThan(0);
       expect(colors.every((color) => typeof color === "string" && color.length > 0)).toBe(true);
       expect(colors).toContain(DARK_THEME.colors.foregroundMuted);
+      expect(countElementType(tree, "Pressable")).toBe(0);
       expect(countElementType(tree, "Markdown")).toBe(3);
       expect(countElementType(tree, "StreamedText")).toBe(4);
     },
   );
+
+  test("passes streaming phase only to the trailing inline block", () => {
+    const source = ["[[Done]] first block", "", "[[In progress]] trailing block"].join("\n");
+    const data = parseEmphasis(source, "streaming");
+    expect(data).not.toBeNull();
+    if (data === null) return;
+
+    const tree = expandElement(
+      EmphasisMessage({
+        agentId: "agent-1",
+        theme: DARK_THEME,
+        host: { id: "host-1", label: "Local" },
+        layout: { compact: false, platform: "web" },
+        timestamp: new Date("2026-11-18T00:00:00Z"),
+        item: { type: "plugin", kind: "emphasis", version: 2, data },
+      }),
+    );
+
+    const streamedPhases: Array<string | undefined> = [];
+    const collectPhases = (node: ReactNode): void => {
+      if (node === null || node === undefined || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const child of node) collectPhases(child);
+        return;
+      }
+      if (!isValidElement(node)) return;
+      const props = typeof node.props === "object" && node.props !== null ? node.props : undefined;
+      if (node.type === "StreamedText" && props && "phase" in props) {
+        const phase = props.phase;
+        streamedPhases.push(typeof phase === "string" ? phase : undefined);
+      }
+      if (props && "children" in props) {
+        // SAFETY: inspecting React element children in test helper.
+        collectPhases(props.children as ReactNode);
+      }
+    };
+    collectPhases(tree);
+    expect(streamedPhases).toEqual(["complete", "streaming"]);
+  });
 
   test("aligns status pills with Paseo StatusBadge calm borders", async () => {
     const { toneVisual } = await import("./emphasis-style");
