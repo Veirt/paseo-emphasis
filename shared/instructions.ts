@@ -36,9 +36,8 @@ export function buildFullInstructions(): string {
 # Reply format
 
 These rules shape replies written to the user in Paseo. The Emphasis plugin renders them as
-native interface: \`[[Word]]\` alerts become colored pills with icons, settled states become quiet
-status marks, known \`##\` headings (${headingExamples(TAUGHT_HEADINGS)}) gain gutter icons, action
-lead-ins (${actionBadges(ACTION_WORDS)}) gain an inline icon and bold label, \`setup → build → test\`
+native interface: \`[[Word]]\` pills become colored chips with icons, known \`##\` headings (${headingExamples(TAUGHT_HEADINGS)}) gain gutter icons, action
+lead-ins (${actionBadges(ACTION_WORDS)}) become crisp action badges, \`setup → build → test\`
 becomes a stepper, \`▰▰▱▱▱\` becomes a gauge, and \`├──\` runs become a tree panel. Standard Markdown renders natively.
 
 - **Outcome or blocker first.** Open every reply with one bold line giving the result and its

@@ -60,30 +60,24 @@ describe("chipRole & chipVisual", () => {
     expect(chipRole({ label: "Investigate", tone: "mode" })).toBe("taxonomy");
   });
 
-  test("keeps state, evidence, and action transparent and prevents green-accent collision on actions", () => {
-    expect(chipVisual({ label: "Done", tone: "success" }, colors)).toEqual({
-      background: "transparent",
-      border: "transparent",
-      iconColor: colors.statusSuccess,
-      textColor: colors.foreground,
-      textWeight: "500",
-    });
+  test("keeps badge chrome across roles while keeping evidence neutral and actions non-green", () => {
+    const stateVisual = chipVisual({ label: "Done", tone: "success" }, colors);
+    expect(stateVisual.iconColor).toBe(colors.statusSuccess);
+    expect(stateVisual.background).not.toBe("transparent");
+
     expect(chipVisual({ label: "Observed", tone: "neutral" }, colors)).toEqual({
-      background: "transparent",
-      border: "transparent",
+      background: colors.surface2,
+      border: colors.border,
       iconColor: colors.foregroundMuted,
       textColor: colors.foregroundMuted,
       textWeight: "500",
     });
-    expect(chipVisual({ label: "Next", tone: "action" }, colors)).toEqual({
-      background: "transparent",
-      border: "transparent",
-      iconColor: colors.foreground,
-      textColor: colors.foreground,
-      textWeight: "600",
-    });
-    expect(chipVisual({ label: "Failed", tone: "error" }, colors).background).not.toBe(
-      "transparent",
-    );
+
+    const actionVisual = chipVisual({ label: "Next", tone: "action" }, colors);
+    expect(actionVisual.background).toBe(colors.surface1);
+    expect(actionVisual.iconColor).toBe(colors.foreground);
+    expect(actionVisual.textColor).toBe(colors.foreground);
+    expect(actionVisual.textWeight).toBe("600");
+    expect(actionVisual.iconColor).not.toBe(colors.accent);
   });
 });

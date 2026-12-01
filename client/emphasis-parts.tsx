@@ -98,7 +98,7 @@ export function MiniBar({
   );
 }
 
-/** A status pill, quiet mark, or action lead-in rendered as a native chip or text lead. */
+/** A status pill, evidence pill, or action badge rendered as a native chip. */
 export function renderChip(chip: PillData, kit: RenderKit, key: number): ReactNode {
   const zero = ZERO_COUNT.test(chip.label.trim());
   const ratio = parseRatio(chip.label);
@@ -106,24 +106,20 @@ export function renderChip(chip: PillData, kit: RenderKit, key: number): ReactNo
   const resolved: PillData = { ...chip, tone };
   const role = chipRole(resolved);
   const visual = chipVisual(resolved, kit.colors);
-  const isMark = role === "state" || role === "evidence" || role === "action";
   const label = role === "action" && !chip.label.endsWith(":") ? `${chip.label}:` : chip.label;
-  const container = isMark
-    ? kit.styles.mark
-    : [kit.styles.pill, { backgroundColor: visual.background, borderColor: visual.border }];
 
   return (
-    <View key={key} style={container}>
+    <View
+      key={key}
+      style={[kit.styles.pill, { backgroundColor: visual.background, borderColor: visual.border }]}
+    >
       {chip.icon ? (
         <DecorativeIcon name={chip.icon} size={kit.iconSize} color={visual.iconColor} />
       ) : null}
       <Text
         selectable
         accessibilityLabel={label}
-        style={[
-          isMark ? kit.styles.markText : kit.styles.pillText,
-          { color: visual.textColor, fontWeight: visual.textWeight },
-        ]}
+        style={[kit.styles.pillText, { color: visual.textColor, fontWeight: visual.textWeight }]}
       >
         {label}
       </Text>

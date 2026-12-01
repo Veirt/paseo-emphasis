@@ -49,6 +49,7 @@ export function toneVisual(tone: EmphasisTone, colors: ThemeColors): ToneVisual 
     accentForeground,
     foreground,
     foregroundMuted,
+    surface1,
     surface2,
     border,
   } = colors;
@@ -75,9 +76,9 @@ export function toneVisual(tone: EmphasisTone, colors: ThemeColors): ToneVisual 
       };
     case "action":
       return {
-        background: tinted(accent, 0x1e),
-        border: "transparent",
-        foreground: accent,
+        background: surface1,
+        border: tinted(foreground, 0x38),
+        foreground,
       };
     case "mode":
       return {
@@ -135,9 +136,10 @@ export interface ChipVisual {
 
 /** Resolves container, icon, and label colors for a chip from its presentation role. */
 export function chipVisual(chip: PillData, colors: ThemeColors): ChipVisual {
-  switch (chipRole(chip)) {
-    case "alert": {
-      const visual = toneVisual(chip.tone, colors);
+  const role = chipRole(chip);
+  const visual = toneVisual(chip.tone, colors);
+  switch (role) {
+    case "alert":
       return {
         background: visual.background,
         border: visual.border,
@@ -145,33 +147,31 @@ export function chipVisual(chip: PillData, colors: ThemeColors): ChipVisual {
         textColor: visual.foreground,
         textWeight: "600",
       };
-    }
     case "state":
       return {
-        background: "transparent",
-        border: "transparent",
-        iconColor: colors.statusSuccess,
-        textColor: colors.foreground,
+        background: visual.background,
+        border: visual.border,
+        iconColor: visual.foreground,
+        textColor: visual.foreground,
         textWeight: "500",
       };
     case "evidence":
       return {
-        background: "transparent",
-        border: "transparent",
+        background: colors.surface2,
+        border: colors.border,
         iconColor: colors.foregroundMuted,
         textColor: colors.foregroundMuted,
         textWeight: "500",
       };
     case "action":
       return {
-        background: "transparent",
-        border: "transparent",
-        iconColor: colors.foreground,
-        textColor: colors.foreground,
+        background: visual.background,
+        border: visual.border,
+        iconColor: visual.foreground,
+        textColor: visual.foreground,
         textWeight: "600",
       };
-    case "taxonomy": {
-      const visual = toneVisual(chip.tone, colors);
+    case "taxonomy":
       return {
         background: visual.background,
         border: visual.border,
@@ -179,7 +179,6 @@ export function chipVisual(chip: PillData, colors: ThemeColors): ChipVisual {
         textColor: visual.foreground,
         textWeight: "500",
       };
-    }
   }
 }
 
@@ -235,8 +234,6 @@ interface EmphasisStyles {
   chipInlineRow: ViewStyle;
   pill: ViewStyle;
   pillText: TextStyle;
-  mark: ViewStyle;
-  markText: TextStyle;
   tag: ViewStyle;
   tagText: TextStyle;
   headingRow: ViewStyle;
@@ -303,16 +300,6 @@ export function buildStyles(
       paddingVertical: compact ? 1.5 : 2.5,
     },
     pillText: {
-      fontSize: chipFontSize,
-      fontWeight: "500",
-      fontVariant: ["tabular-nums"],
-    },
-    mark: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: compact ? 3 : 4,
-    },
-    markText: {
       fontSize: chipFontSize,
       fontWeight: "500",
       fontVariant: ["tabular-nums"],
