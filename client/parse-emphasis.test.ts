@@ -277,4 +277,26 @@ describe("parseEmphasis block delegation", () => {
     const data = parseEmphasis(source, "complete");
     expect(data?.blocks.map((b) => b.type)).toEqual(["markdown", "table"]);
   });
+
+  test("yields top-level ui and app fences to Generative UI while decorating nested or inline mentions", () => {
+    const uiReply = "[[Done]] built UI.\n\n```ui\nMetric(label='OK', value=1)\n```";
+    const appReply = "[[Done]] built app.\n\n```app\n<html></html>\n```";
+    const streamingUiReply = "[[In progress]] building\n\n~~~ui\nCard()";
+    const nestedUiExample = "[[Done]] documented.\n\n````md\n```ui\nMetric()\n```\n````";
+    const inlineTicks = "[[Done]] see ```ui``` inline example.";
+
+    expect(parseEmphasis(uiReply, "complete")).toBeNull();
+    expect(parseEmphasis(appReply, "complete")).toBeNull();
+    expect(parseEmphasis(streamingUiReply, "streaming")).toBeNull();
+
+    const nestedResult = parseEmphasis(nestedUiExample, "complete");
+    expect(nestedResult).not.toBeNull();
+    expect(() => emphasisDataSchema.parse(nestedResult)).not.toThrow();
+    expect(nestedResult?.blocks.map((b) => b.type)).toEqual(["chips", "markdown"]);
+
+    const inlineResult = parseEmphasis(inlineTicks, "complete");
+    expect(inlineResult).not.toBeNull();
+    expect(() => emphasisDataSchema.parse(inlineResult)).not.toThrow();
+    expect(inlineResult?.blocks.map((b) => b.type)).toEqual(["chips"]);
+  });
 });

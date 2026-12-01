@@ -3,19 +3,15 @@ import type {
   PluginTimelineTransformerContribution,
 } from "@getpaseo/plugin/client";
 import { EmphasisMessage } from "./client/emphasis-message";
-import { hasGenuiFence, parseEmphasis } from "./client/parse-emphasis";
+import { parseEmphasis } from "./client/parse-emphasis";
 import { EmphasisSettingsScreen } from "./client/settings";
 import { EMPHASIS_KIND, EMPHASIS_VERSION, emphasisDataSchema } from "./shared/emphasis";
 import { buildFullInstructions } from "./shared/instructions";
 
 const transformAssistantMessage: PluginTimelineTransformerContribution<"assistant_message">["transform"] =
   ({ item, phase }) => {
-    // Yield messages carrying top-level ```ui / ```app fences so Generative UI handles them,
-    // since Paseo stops at the first transformer returning a defined result.
-    if (hasGenuiFence(item.text)) {
-      return undefined;
-    }
-    // A message with nothing to decorate keeps the built-in renderer and its copy affordance.
+    // A message with nothing to decorate (or containing a ```ui / ```app fence for Generative UI)
+    // returns undefined so the next transformer or built-in renderer handles it.
     const data = parseEmphasis(item.text, phase);
     if (!data) {
       return undefined;

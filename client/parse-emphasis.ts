@@ -807,10 +807,13 @@ function stripStreamingIncompleteTail(markdown: string): string {
   return [...lines.slice(0, -1), truncatedLine].join("\n");
 }
 
-function hasReferenceDefinition(lines: ReadonlyArray<string>): boolean {
+function shouldYieldMessage(lines: ReadonlyArray<string>): boolean {
   let fenceMarker: string | undefined;
   for (const line of lines) {
     const step = stepFenceMarker(line, fenceMarker);
+    if (step.language === "ui" || step.language === "app") {
+      return true;
+    }
     fenceMarker = step.fenceMarker;
     if (step.insideFence) {
       continue;
@@ -823,24 +826,9 @@ function hasReferenceDefinition(lines: ReadonlyArray<string>): boolean {
 }
 
 /**
- * True when `markdown` contains a top-level ```` ```ui ```` or ```` ```app ```` fence
- * (closed or still streaming) outside any enclosing outer fence.
- */
-export function hasGenuiFence(markdown: string): boolean {
-  let fenceMarker: string | undefined;
-  for (const line of markdown.split("\n")) {
-    const step = stepFenceMarker(line, fenceMarker);
-    if (step.language === "ui" || step.language === "app") {
-      return true;
-    }
-    fenceMarker = step.fenceMarker;
-  }
-  return false;
-}
-
-/**
  * Parses assistant markdown into renderable blocks, or returns null when the message carries
- * nothing this plugin decorates (keeping Paseo's built-in `AssistantMessage` and turn footer).
+ * nothing this plugin decorates or contains a top-level `ui`/`app` fence or reference definition
+ * (keeping Generative UI or Paseo's built-in `AssistantMessage` and turn footer).
  */
 export function parseEmphasis(markdown: string, phase: EmphasisData["phase"]): EmphasisData | null {
   const source = phase === "streaming" ? stripStreamingIncompleteTail(markdown) : markdown;
@@ -848,7 +836,7 @@ export function parseEmphasis(markdown: string, phase: EmphasisData["phase"]): E
     return null;
   }
   const lines = source.split("\n");
-  if (hasReferenceDefinition(lines)) {
+  if (shouldYieldMessage(lines)) {
     return null;
   }
   let state: ScanState = { kind: "empty" };

@@ -29,7 +29,7 @@ const KNOWN = [
   ]),
 ].sort((a, b) => b.length - a.length);
 
-export function toneOf(key: string): EmphasisTone {
+function toneOf(key: string): EmphasisTone {
   for (const tone of ["danger", "error", "warning", "success", "mode", "owner"] as const) {
     if (TONE_WORDS[tone].includes(key)) {
       return tone;
@@ -58,7 +58,7 @@ export function parsePill(raw: string): PillData {
 }
 
 /** Parses an explicit action lead-in word (`Do:`, `Next:`, `Check:`, `Fix:`, etc.) into an action chip. */
-export function parseActionBadge(word: string): PillData | undefined {
+function parseActionBadge(word: string): PillData | undefined {
   const trimmed = word.trim();
   const key = trimmed.toLowerCase();
   const icon = ACTION_ICON_MAP.get(key);
@@ -333,12 +333,12 @@ function leadingSpaces(line: string): number {
   return count;
 }
 
-export interface NormalizedInlinePills {
+interface NormalizedInlinePills {
   text: string;
   changed: boolean;
 }
 
-export interface NormalizedLineResult {
+interface NormalizedLineResult {
   text: string;
   boldMarker: "**" | "__" | undefined;
   changed: boolean;
@@ -505,7 +505,7 @@ const LINK_LIKE_TOKEN =
   /https?:\/\/|www\.|\/|\\|\.[A-Za-z][A-Za-z0-9]{0,7}(?:$|[\s:)#,;])|(?:^|\s)#\d/;
 
 /** True when `text` could be autolinked by Paseo Markdown (URL, file path, extension, or `#issue`). */
-export function hasLinkLikeToken(text: string): boolean {
+function hasLinkLikeToken(text: string): boolean {
   return LINK_LIKE_TOKEN.test(text);
 }
 
