@@ -106,6 +106,7 @@ export const LABEL_ICONS = {
   changes: "Pencil",
   tests: "FlaskConical",
   checks: "SquareCheck",
+  verification: "SquareCheck",
 } satisfies Record<string, string>;
 
 /** Lead-in words naming an explicit action or ask; rendered as calm action badges when leading a block. */
