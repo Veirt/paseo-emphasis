@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseRatio, ratioToneOf, tinted } from "./emphasis-style";
+import { chipRole, chipVisual, parseRatio, ratioToneOf, tinted } from "./emphasis-style";
 
 describe("tinted", () => {
   test("applies clamped alpha across 3/4/6/8-digit hex and rgb/rgba inputs", () => {
@@ -30,5 +30,60 @@ describe("parseRatio & ratioToneOf", () => {
     expect(ratioToneOf("success", 0, 5)).toBe("error");
     expect(ratioToneOf("warning", 0, 5)).toBe("neutral");
     expect(ratioToneOf("warning", 2, 5)).toBe("warning");
+  });
+});
+
+describe("chipRole & chipVisual", () => {
+  const colors = {
+    surface0: "#000000",
+    surface1: "#111111",
+    surface2: "#222222",
+    border: "#333333",
+    foreground: "#eeeeee",
+    foregroundMuted: "#999999",
+    accent: "#22c55e",
+    accentForeground: "#ffffff",
+    statusSuccess: "#22c55e",
+    statusWarning: "#eab308",
+    statusDanger: "#ef4444",
+  };
+
+  test("assigns presentation roles so only alerts keep filled badge chrome", () => {
+    expect(chipRole({ label: "Failed", tone: "error" })).toBe("alert");
+    expect(chipRole({ label: "Needs you", tone: "warning" })).toBe("alert");
+    expect(chipRole({ label: "Unverified", tone: "warning" })).toBe("alert");
+    expect(chipRole({ label: "Costs money", tone: "danger" })).toBe("alert");
+    expect(chipRole({ label: "Done", tone: "success" })).toBe("state");
+    expect(chipRole({ label: "Observed", tone: "neutral" })).toBe("evidence");
+    expect(chipRole({ label: "Inferred", tone: "neutral" })).toBe("evidence");
+    expect(chipRole({ label: "Next", tone: "action" })).toBe("action");
+    expect(chipRole({ label: "Investigate", tone: "mode" })).toBe("taxonomy");
+  });
+
+  test("keeps state, evidence, and action transparent and prevents green-accent collision on actions", () => {
+    expect(chipVisual({ label: "Done", tone: "success" }, colors)).toEqual({
+      background: "transparent",
+      border: "transparent",
+      iconColor: colors.statusSuccess,
+      textColor: colors.foreground,
+      textWeight: "500",
+    });
+    expect(chipVisual({ label: "Observed", tone: "neutral" }, colors)).toEqual({
+      background: "transparent",
+      border: "transparent",
+      iconColor: colors.foregroundMuted,
+      textColor: colors.foregroundMuted,
+      textWeight: "500",
+    });
+    expect(chipVisual({ label: "Next", tone: "action" }, colors)).toEqual({
+      background: "transparent",
+      border: "transparent",
+      iconColor: colors.foreground,
+      textColor: colors.foreground,
+      textWeight: "600",
+    });
+    expect(chipVisual({ label: "Failed", tone: "error" }, colors).background).not.toBe(
+      "transparent",
+    );
   });
 });

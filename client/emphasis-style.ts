@@ -1,6 +1,7 @@
 import type { PluginTimelineItemProps } from "@getpaseo/plugin/client";
 import type { TextStyle, ViewStyle } from "react-native";
-import type { EmphasisTone, GaugeData } from "../shared/emphasis";
+import type { EmphasisTone, GaugeData, PillData } from "../shared/emphasis";
+import { EVIDENCE_WORDS } from "../shared/vocabulary";
 
 type ThemeColors = PluginTimelineItemProps["theme"]["colors"];
 type Platform = PluginTimelineItemProps["layout"]["platform"];
@@ -36,13 +37,8 @@ export function tinted(color: string, alpha255: number): string {
 }
 
 /**
- * Urgency-calibrated pill colors inspired by Paseo's native `StatusBadge`:
- * - danger: solid fill (irreversible / costs money)
- * - error: red tint + danger border (broken / failed / blocked)
- * - warning: calm amber tint + borderless (needs you / unverified)
- * - success: calm green tint + borderless (done / passed / observed)
- * - action: soft accent tint + borderless (Next / Do / Check / Fix)
- * - mode / owner / neutral: quiet surface2 chips so taxonomy never outshouts errors
+ * Urgency-calibrated tone colors inspired by Paseo's native `StatusBadge`.
+ * `chipVisual` decides whether a tone renders as a filled pill or a quiet inline mark.
  */
 export function toneVisual(tone: EmphasisTone, colors: ThemeColors): ToneVisual {
   const {
@@ -104,6 +100,89 @@ export function toneVisual(tone: EmphasisTone, colors: ThemeColors): ToneVisual 
   }
 }
 
+export type ChipRole = "alert" | "state" | "evidence" | "action" | "taxonomy";
+
+const EVIDENCE_LABELS = new Set(EVIDENCE_WORDS.map((word) => word.toLowerCase()));
+
+function leadingWord(label: string): string {
+  return label.trim().toLowerCase().split(/[\s:]/)[0] ?? "";
+}
+
+/** Maps a resolved pill to its visual role so only alerts keep filled badge chrome. */
+export function chipRole(chip: PillData): ChipRole {
+  if (chip.tone === "action") {
+    return "action";
+  }
+  if (chip.tone === "danger" || chip.tone === "error" || chip.tone === "warning") {
+    return "alert";
+  }
+  if (EVIDENCE_LABELS.has(leadingWord(chip.label))) {
+    return "evidence";
+  }
+  if (chip.tone === "success") {
+    return "state";
+  }
+  return "taxonomy";
+}
+
+export interface ChipVisual {
+  background: string;
+  border: string;
+  iconColor: string;
+  textColor: string;
+  textWeight: "500" | "600";
+}
+
+/** Resolves container, icon, and label colors for a chip from its presentation role. */
+export function chipVisual(chip: PillData, colors: ThemeColors): ChipVisual {
+  switch (chipRole(chip)) {
+    case "alert": {
+      const visual = toneVisual(chip.tone, colors);
+      return {
+        background: visual.background,
+        border: visual.border,
+        iconColor: visual.foreground,
+        textColor: visual.foreground,
+        textWeight: "600",
+      };
+    }
+    case "state":
+      return {
+        background: "transparent",
+        border: "transparent",
+        iconColor: colors.statusSuccess,
+        textColor: colors.foreground,
+        textWeight: "500",
+      };
+    case "evidence":
+      return {
+        background: "transparent",
+        border: "transparent",
+        iconColor: colors.foregroundMuted,
+        textColor: colors.foregroundMuted,
+        textWeight: "500",
+      };
+    case "action":
+      return {
+        background: "transparent",
+        border: "transparent",
+        iconColor: colors.foreground,
+        textColor: colors.foreground,
+        textWeight: "600",
+      };
+    case "taxonomy": {
+      const visual = toneVisual(chip.tone, colors);
+      return {
+        background: visual.background,
+        border: visual.border,
+        iconColor: visual.foreground,
+        textColor: visual.foreground,
+        textWeight: "500",
+      };
+    }
+  }
+}
+
 export function ratioToneOf(tone: EmphasisTone, filled: number, total: number): EmphasisTone {
   if (total <= 0 || filled >= total) {
     return tone === "success" ? "success" : tone;
@@ -156,7 +235,8 @@ interface EmphasisStyles {
   chipInlineRow: ViewStyle;
   pill: ViewStyle;
   pillText: TextStyle;
-  pillTextDanger: TextStyle;
+  mark: ViewStyle;
+  markText: TextStyle;
   tag: ViewStyle;
   tagText: TextStyle;
   headingRow: ViewStyle;
@@ -227,8 +307,15 @@ export function buildStyles(
       fontWeight: "500",
       fontVariant: ["tabular-nums"],
     },
-    pillTextDanger: {
-      fontWeight: "600",
+    mark: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: compact ? 3 : 4,
+    },
+    markText: {
+      fontSize: chipFontSize,
+      fontWeight: "500",
+      fontVariant: ["tabular-nums"],
     },
     tag: {
       borderRadius: 6,

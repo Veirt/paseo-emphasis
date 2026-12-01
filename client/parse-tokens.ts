@@ -1,5 +1,5 @@
 import type { EmphasisTone, GaugeData, PillData, StepData, TagData } from "../shared/emphasis";
-import { CONTEXT_WORDS, VOCABULARY } from "../shared/vocabulary";
+import { CONTEXT_WORDS, EVIDENCE_WORDS, VOCABULARY } from "../shared/vocabulary";
 import { ACTION_ICONS, LABEL_ICONS, PILL_ICONS, SYNONYMS } from "./emphasis-icons";
 
 const PILL_ICON_MAP = new Map<string, string>(Object.entries(PILL_ICONS));
@@ -25,6 +25,7 @@ const KNOWN = [
     ...Object.values(TONE_WORDS).flat(),
     ...Object.keys(PILL_ICONS),
     ...Object.keys(SYNONYMS),
+    ...EVIDENCE_WORDS.map((word) => word.toLowerCase()),
     ...CONTEXT_WORDS.map((word) => word.toLowerCase()),
   ]),
 ].sort((a, b) => b.length - a.length);
@@ -57,8 +58,8 @@ export function parsePill(raw: string): PillData {
   return pill;
 }
 
-/** Parses an explicit action lead-in word (`Do:`, `Next:`, `Check:`, `Fix:`, etc.) into an action chip. */
-function parseActionBadge(word: string): PillData | undefined {
+/** Parses an explicit action lead-in word (`Do:`, `Next:`, `Check:`, `Fix:`, etc.) into an action lead. */
+function parseActionLead(word: string): PillData | undefined {
   const trimmed = word.trim();
   const key = trimmed.toLowerCase();
   const icon = ACTION_ICON_MAP.get(key);
@@ -238,10 +239,10 @@ function collectPillRun(line: string, start: number): PillRun {
 export function extractLeadPrefix(rawLine: string): LeadPrefix | null {
   const line = rawLine.trimStart();
 
-  // 1. Action ask badge (`**Next:** ...`, `**Do:** ...`, `**Check:** ...`)
+  // 1. Action lead-in (`**Next:** ...`, `**Do:** ...`, `**Check:** ...`)
   const actionMatch = line.match(ACTION_COLON_INSIDE) ?? line.match(ACTION_COLON_OUTSIDE);
   if (actionMatch?.[2] !== undefined) {
-    const badge = parseActionBadge(actionMatch[2]);
+    const badge = parseActionLead(actionMatch[2]);
     if (badge !== undefined) {
       const rawRest = (actionMatch[3] ?? "").trim();
       const extra = collectPillRun(rawRest, 0);
@@ -517,12 +518,13 @@ export function isPlainProse(text: string): boolean {
   return !hasLinkLikeToken(text);
 }
 
-/** True when a short single-line tail can safely share a baseline row with one leading chip. */
+/** True when a short single-line tail can safely share a baseline row with 1–3 leading chips. */
 export function isShortInlineBody(body: string, hasTag: boolean, chipCount: number): boolean {
-  if (hasTag || chipCount !== 1) {
+  if (hasTag || chipCount === 0 || chipCount > 3) {
     return false;
   }
-  if (body.length > 44) {
+  const budget = chipCount === 1 ? 44 : chipCount === 2 ? 32 : 22;
+  if (body.length > budget) {
     return false;
   }
   return isPlainProse(body);

@@ -37,6 +37,16 @@ describe("parsePill", () => {
       tone: "mode",
       icon: "Search",
     });
+    expect(parsePill("Observed")).toEqual({
+      label: "Observed",
+      tone: "neutral",
+      icon: "Eye",
+    });
+    expect(parsePill("Live")).toEqual({
+      label: "Live",
+      tone: "success",
+      icon: "Rocket",
+    });
     expect(parsePill("Custom label")).toEqual({ label: "Custom label", tone: "neutral" });
   });
 });
@@ -158,6 +168,9 @@ describe("parseStepperLine & parseGaugePrefix", () => {
     expect(isPlainProse("see owner/repo#12")).toBe(false);
     expect(isShortInlineBody("src/auth.ts", false, 1)).toBe(false);
     expect(isShortInlineBody("full suite green", false, 1)).toBe(true);
+    expect(isShortInlineBody("full suite green", false, 2)).toBe(true);
+    expect(isShortInlineBody("a".repeat(35), false, 2)).toBe(false);
+    expect(isShortInlineBody("short", false, 4)).toBe(false);
   });
 });
 

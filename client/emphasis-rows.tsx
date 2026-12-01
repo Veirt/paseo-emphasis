@@ -95,21 +95,19 @@ export const ChipsBlock = memo(
     prev.kit === next.kit && prev.phase === next.phase && sameChips(prev.block, next.block),
 );
 
-function isShortStatusListItem(item: ListSubItem, compact: boolean): boolean {
-  if (item.tag !== undefined || item.chips.length !== 1) {
+function isInlineLeadItem(item: ListSubItem, compact: boolean): boolean {
+  if (item.tag !== undefined || item.chips.length === 0 || item.chips.length > 3) {
     return false;
   }
-  if (item.body.length > (compact ? 26 : 42)) {
-    return false;
-  }
-  return isPlainProse(item.body);
+  const lead = item.chips.reduce((sum, chip) => sum + chip.label.length + 4, 0);
+  const budget = compact ? 34 : 56;
+  return lead + item.body.length <= budget && isPlainProse(item.body);
 }
 
 function renderListItemRow({
   item,
   ordered,
   omitMarkers,
-  allShortSingleChip,
   kit,
   phase,
   key,
@@ -118,22 +116,23 @@ function renderListItemRow({
   item: ListSubItem;
   ordered: boolean;
   omitMarkers: boolean;
-  allShortSingleChip: boolean;
   kit: RenderKit;
   phase: EmphasisData["phase"];
   key: number;
   children?: ReactNode;
 }): ReactNode {
+  const inlineLead = isInlineLeadItem(item, kit.compact);
+  const showGutter = !omitMarkers || !inlineLead;
   const hasHeader = item.chips.length > 0 || item.tag !== undefined;
   return (
     <View key={key} style={kit.styles.listRow}>
-      {omitMarkers ? null : (
+      {showGutter ? (
         <View style={kit.styles.listGutter}>
           {renderListMarker(ordered, item.markerLabel, item.leadMark, kit)}
         </View>
-      )}
+      ) : null}
       <View style={kit.styles.listContent}>
-        {allShortSingleChip ? (
+        {inlineLead ? (
           <View style={kit.styles.chipInlineRow}>
             {item.chips.map((chip, chipIndex) => renderChip(chip, kit, chipIndex))}
             {renderShortInlineText(item.body, kit, phase)}
@@ -169,8 +168,6 @@ export const ListBlock = memo(
     kit: RenderKit;
     phase: EmphasisData["phase"];
   }): ReactNode {
-    const allShortSingleChip =
-      block.omitMarkers && block.items.every((item) => isShortStatusListItem(item, kit.compact));
     const hasNestedOrMultiLine = block.items.some(
       (item) => item.subItems !== undefined || item.body.includes("\n"),
     );
@@ -183,10 +180,6 @@ export const ListBlock = memo(
           const subItems = item.subItems;
           const subOrdered = item.subOrdered ?? false;
           const subOmitMarkers = item.subOmitMarkers ?? false;
-          const allSubShortSingleChip =
-            subOmitMarkers &&
-            subItems !== undefined &&
-            subItems.every((sub) => isShortStatusListItem(sub, kit.compact));
           const subList =
             subItems !== undefined && subItems.length > 0 ? (
               <View style={kit.styles.subList}>
@@ -195,7 +188,6 @@ export const ListBlock = memo(
                     item: sub,
                     ordered: subOrdered,
                     omitMarkers: subOmitMarkers,
-                    allShortSingleChip: allSubShortSingleChip,
                     kit,
                     phase: subIndex === subItems.length - 1 ? itemPhase : "complete",
                     key: subIndex,
@@ -208,7 +200,6 @@ export const ListBlock = memo(
             item,
             ordered: block.ordered,
             omitMarkers: block.omitMarkers,
-            allShortSingleChip,
             kit,
             phase: subList === undefined ? itemPhase : "complete",
             key: index,

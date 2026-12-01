@@ -6,11 +6,12 @@ import type { TextStyle } from "react-native";
 import type { EmphasisData, GaugeData, PillData, TagData } from "../shared/emphasis";
 import {
   ZERO_COUNT,
+  chipRole,
+  chipVisual,
   markIcon,
   parseRatio,
   ratioToneOf,
   tinted,
-  toneVisual,
 } from "./emphasis-style";
 import type { RenderKit } from "./emphasis-style";
 
@@ -97,37 +98,42 @@ export function MiniBar({
   );
 }
 
-/** A status pill or action badge rendered as a native chip. */
+/** A status pill, quiet mark, or action lead-in rendered as a native chip or text lead. */
 export function renderChip(chip: PillData, kit: RenderKit, key: number): ReactNode {
   const zero = ZERO_COUNT.test(chip.label.trim());
   const ratio = parseRatio(chip.label);
   const tone = ratio ? ratioToneOf(chip.tone, ratio.n, ratio.d) : zero ? "neutral" : chip.tone;
-  const visual = toneVisual(tone, kit.colors);
+  const resolved: PillData = { ...chip, tone };
+  const role = chipRole(resolved);
+  const visual = chipVisual(resolved, kit.colors);
+  const isMark = role === "state" || role === "evidence" || role === "action";
+  const label = role === "action" && !chip.label.endsWith(":") ? `${chip.label}:` : chip.label;
+  const container = isMark
+    ? kit.styles.mark
+    : [kit.styles.pill, { backgroundColor: visual.background, borderColor: visual.border }];
+
   return (
-    <View
-      key={key}
-      style={[kit.styles.pill, { backgroundColor: visual.background, borderColor: visual.border }]}
-    >
+    <View key={key} style={container}>
       {chip.icon ? (
-        <DecorativeIcon name={chip.icon} size={kit.iconSize} color={visual.foreground} />
+        <DecorativeIcon name={chip.icon} size={kit.iconSize} color={visual.iconColor} />
       ) : null}
       <Text
         selectable
+        accessibilityLabel={label}
         style={[
-          kit.styles.pillText,
-          tone === "danger" ? kit.styles.pillTextDanger : undefined,
-          { color: visual.foreground },
+          isMark ? kit.styles.markText : kit.styles.pillText,
+          { color: visual.textColor, fontWeight: visual.textWeight },
         ]}
       >
-        {chip.label}
+        {label}
       </Text>
       {ratio ? (
         <MiniBar
           gauge={{ filled: ratio.n, total: ratio.d }}
           width={32}
           height={4}
-          color={visual.foreground}
-          track={tinted(visual.foreground, 0x30)}
+          color={visual.iconColor}
+          track={tinted(visual.iconColor, 0x30)}
           maxSegments={10}
         />
       ) : null}

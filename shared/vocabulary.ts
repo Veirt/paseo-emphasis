@@ -26,7 +26,7 @@ export const VOCABULARY: Record<
     also: ["needs review", "waiting", "review", "todo", "stale", "draft"],
   },
   success: {
-    core: ["Done", "Passed", "Observed", "Fixed", "Live", "Recommended", "Keep"],
+    core: ["Done", "Passed", "Fixed", "Live", "Recommended", "Keep"],
     also: [
       "pass",
       "ready",
@@ -47,10 +47,13 @@ export const VOCABULARY: Record<
   owner: { core: ["Owned", "Shared", "Foreign"], also: [] },
 };
 
-/** Neutral soft-blue words that still carry an icon. */
-export const CONTEXT_WORDS = ["Inferred", "New", "Changed", "Optional"];
+/** Words that describe how a claim was grounded, not whether it succeeded. */
+export const EVIDENCE_WORDS = ["Observed", "Inferred", "Unverified"] as const;
 
-/** Explicit action lead-ins rendered as calm action badges (`**Do:**`, `**Next:**`, ...). */
+/** Neutral context words that still carry an icon. */
+export const CONTEXT_WORDS = ["New", "Changed", "Optional"];
+
+/** Explicit action lead-ins rendered as inline icon + bold text (`**Do:**`, `**Next:**`, ...). */
 export const ACTION_WORDS = ["Do", "Next", "Check", "Fix", "Unblock", "See"] as const;
 
 /** Plain Markdown headings that gain a matching Lucide icon and are taught to agents. */

@@ -1,4 +1,10 @@
-import { ACTION_WORDS, CONTEXT_WORDS, TAUGHT_HEADINGS, VOCABULARY } from "./vocabulary";
+import {
+  ACTION_WORDS,
+  CONTEXT_WORDS,
+  EVIDENCE_WORDS,
+  TAUGHT_HEADINGS,
+  VOCABULARY,
+} from "./vocabulary";
 
 function pills(words: ReadonlyArray<string>): string {
   return words.map((word) => `[[${word}]]`).join(" ");
@@ -30,7 +36,10 @@ export function buildFullInstructions(): string {
 # Reply format
 
 These rules shape replies written to the user in Paseo. The Emphasis plugin renders them as
-native interface: \`[[Word]]\` pills become colored chips with icons, known \`##\` headings (${headingExamples(TAUGHT_HEADINGS)}) gain gutter icons, action asks (${actionBadges(ACTION_WORDS)}) become calm action badges, \`setup → build → test\` becomes a stepper, \`▰▰▱▱▱\` becomes a gauge, and \`├──\` runs become a tree panel. Standard Markdown renders natively.
+native interface: \`[[Word]]\` alerts become colored pills with icons, settled states become quiet
+status marks, known \`##\` headings (${headingExamples(TAUGHT_HEADINGS)}) gain gutter icons, action
+lead-ins (${actionBadges(ACTION_WORDS)}) gain an inline icon and bold label, \`setup → build → test\`
+becomes a stepper, \`▰▰▱▱▱\` becomes a gauge, and \`├──\` runs become a tree panel. Standard Markdown renders natively.
 
 - **Outcome or blocker first.** Open every reply with one bold line giving the result and its
   state — or the blocking [[Needs you]] / [[Decision]] question when blocked. A one-line
@@ -43,18 +52,19 @@ native interface: \`[[Word]]\` pills become colored chips with icons, known \`##
   Waiting on the reader: ${pills(VOCABULARY.warning.core)}. Consequences, before the action
   with the amount or what is lost: ${pills(VOCABULARY.danger.core)}. Kind of work opening a
   substantive reply: ${pills(VOCABULARY.mode.core)}. Changed outside this task's own files:
-  ${pills(VOCABULARY.owner.core)}. Context: ${pills(CONTEXT_WORDS)}.
-- **Place pills for clean scanning.** Put pills on a scoreboard line, at the start of a
-  bullet or block, or inside a table cell. Split [[Observed]] and [[Unverified]] onto separate
-  bullets when both list multiple items instead of burying pills inside a paragraph.
+  ${pills(VOCABULARY.owner.core)}. Evidence: ${pills(EVIDENCE_WORDS)}. Context: ${pills(CONTEXT_WORDS)}.
+- **One state per item; use evidence sparingly.** Do not stack \`[[Done]] [[Observed]]\` or
+  \`[[Live]] [[Observed]]\` on the same fact unless they convey distinct information. Emit
+  [[Observed]] only when provenance adds value, and split [[Observed]] and [[Unverified]] onto
+  separate bullets when listing multiple checks.
 - **Ground what you verified vs. guessed.** [[Observed]] names the file read or command run;
   [[Inferred]] names the indirect signal; [[Unverified]] states what was not checked and the
   fastest **Check:** command. Never wrap an unverified assumption in [[Done]] or [[Passed]].
-- **Action asks stand out cleanly.** Start each ask on its own line or as a sub-bullet using
+- **Action lead-ins stay text, never pills.** Start each ask on its own line or as a sub-bullet using
   ${actionBadges(ACTION_WORDS)} — **Do:** the exact action and what it unblocks, **Next:**
   next step after a failure, **Unblock:** smallest unblocking input, **Check:** fastest
-  verification command, **Fix:** repair needed, **See:** where the output lives. Batch
-  multiple [[Needs you]] and [[Decision]] items on a closing line of a long reply.
+  verification command, **Fix:** repair needed, **See:** where the output lives. Never write
+  \`[[Next]]\` or \`[[Do]]\`. Batch multiple [[Needs you]] and [[Decision]] items on a closing line of a long reply.
 - **One scan order for reports.** Use \`What changed → Why → Risk → What to check\` via the
   icon headings above or bold lead lines. Summarize first; name commands, files, and paths in
   one line instead of pasting long logs or diffs inline.
