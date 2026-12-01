@@ -60,12 +60,18 @@ export const tagDataSchema = z.object({
   tone: emphasisToneSchema,
 });
 
-export const listItemSchema = z.object({
+export const listSubItemSchema = z.object({
   markerLabel: z.string().optional(),
   chips: z.array(pillDataSchema),
   tag: tagDataSchema.optional(),
   leadMark: z.boolean().optional(),
   body: z.string(),
+});
+
+export const listItemSchema = listSubItemSchema.extend({
+  subItems: z.array(listSubItemSchema).optional(),
+  subOrdered: z.boolean().optional(),
+  subOmitMarkers: z.boolean().optional(),
 });
 
 export const emphasisBlockSchema = z.discriminatedUnion("type", [
@@ -113,6 +119,7 @@ export type EmphasisAlign = z.output<typeof emphasisAlignSchema>;
 export type TableCell = z.output<typeof tableCellSchema>;
 export type EmphasisTable = z.output<typeof emphasisTableSchema>;
 export type TagData = z.output<typeof tagDataSchema>;
+export type ListSubItem = z.output<typeof listSubItemSchema>;
 export type ListItem = z.output<typeof listItemSchema>;
 export type EmphasisBlock = z.output<typeof emphasisBlockSchema>;
 export type EmphasisData = z.output<typeof emphasisDataSchema>;

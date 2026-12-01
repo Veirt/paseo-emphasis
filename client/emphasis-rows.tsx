@@ -1,7 +1,7 @@
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { Fragment, memo, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import type { EmphasisBlock, EmphasisData, ListItem, StepData } from "../shared/emphasis";
+import type { EmphasisBlock, EmphasisData, ListSubItem, StepData } from "../shared/emphasis";
 import {
   sameChips,
   sameGaugeBlock,
@@ -99,10 +99,60 @@ export const ChipsBlock = memo(
     prev.kit === next.kit && prev.phase === next.phase && sameChips(prev.block, next.block),
 );
 
-function isShortStatusListItem(item: ListItem, compact: boolean): boolean {
+function isShortStatusListItem(item: ListSubItem, compact: boolean): boolean {
   if (item.tag !== undefined || item.chips.length !== 1) return false;
   if (item.body.length > (compact ? 26 : 42)) return false;
   return isPlainProse(item.body);
+}
+
+function renderListItemRow({
+  item,
+  ordered,
+  omitMarkers,
+  allShortSingleChip,
+  kit,
+  phase,
+  key,
+  children,
+}: {
+  item: ListSubItem;
+  ordered: boolean;
+  omitMarkers: boolean;
+  allShortSingleChip: boolean;
+  kit: RenderKit;
+  phase: EmphasisData["phase"];
+  key: number;
+  children?: ReactNode;
+}): ReactNode {
+  const hasHeader = item.chips.length > 0 || item.tag !== undefined;
+  return (
+    <View key={key} style={kit.styles.listRow}>
+      {omitMarkers ? null : (
+        <View style={kit.styles.listGutter}>
+          {renderListMarker(ordered, item.markerLabel, item.leadMark, kit)}
+        </View>
+      )}
+      <View style={kit.styles.listContent}>
+        {allShortSingleChip ? (
+          <View style={kit.styles.chipInlineRow}>
+            {item.chips.map((chip, chipIndex) => renderChip(chip, kit, chipIndex))}
+            {renderShortInlineText(item.body, kit, phase)}
+          </View>
+        ) : (
+          <>
+            {hasHeader ? (
+              <View style={kit.styles.chipStrip}>
+                {item.tag ? renderTag(item.tag, kit, "tag") : null}
+                {item.chips.map((chip, chipIndex) => renderChip(chip, kit, chipIndex))}
+              </View>
+            ) : null}
+            {renderMarkdownBody(item.body)}
+          </>
+        )}
+        {children}
+      </View>
+    </View>
+  );
 }
 
 /**
@@ -121,41 +171,49 @@ export const ListBlock = memo(
   }): ReactNode {
     const allShortSingleChip =
       block.omitMarkers && block.items.every((item) => isShortStatusListItem(item, kit.compact));
-    const hasNestedOrMultiLine = block.items.some((item) => item.body.includes("\n"));
+    const hasNestedOrMultiLine = block.items.some(
+      (item) => item.subItems !== undefined || item.body.includes("\n"),
+    );
 
     return (
       <View style={hasNestedOrMultiLine ? kit.styles.listRich : kit.styles.list}>
         {block.items.map((item, index) => {
-          const hasHeader = item.chips.length > 0 || item.tag !== undefined;
           const itemPhase: EmphasisData["phase"] =
             index === block.items.length - 1 ? phase : "complete";
-          return (
-            <View key={index} style={kit.styles.listRow}>
-              {block.omitMarkers ? null : (
-                <View style={kit.styles.listGutter}>
-                  {renderListMarker(block.ordered, item.markerLabel, item.leadMark, kit)}
-                </View>
-              )}
-              <View style={kit.styles.listContent}>
-                {allShortSingleChip ? (
-                  <View style={kit.styles.chipInlineRow}>
-                    {item.chips.map((chip, chipIndex) => renderChip(chip, kit, chipIndex))}
-                    {renderShortInlineText(item.body, kit, itemPhase)}
-                  </View>
-                ) : (
-                  <>
-                    {hasHeader ? (
-                      <View style={kit.styles.chipStrip}>
-                        {item.tag ? renderTag(item.tag, kit, "tag") : null}
-                        {item.chips.map((chip, chipIndex) => renderChip(chip, kit, chipIndex))}
-                      </View>
-                    ) : null}
-                    {renderMarkdownBody(item.body)}
-                  </>
+          const subItems = item.subItems;
+          const subOrdered = item.subOrdered ?? false;
+          const subOmitMarkers = item.subOmitMarkers ?? false;
+          const allSubShortSingleChip =
+            subOmitMarkers &&
+            subItems !== undefined &&
+            subItems.every((sub) => isShortStatusListItem(sub, kit.compact));
+          const subList =
+            subItems !== undefined && subItems.length > 0 ? (
+              <View style={kit.styles.subList}>
+                {subItems.map((sub, subIndex) =>
+                  renderListItemRow({
+                    item: sub,
+                    ordered: subOrdered,
+                    omitMarkers: subOmitMarkers,
+                    allShortSingleChip: allSubShortSingleChip,
+                    kit,
+                    phase: subIndex === subItems.length - 1 ? itemPhase : "complete",
+                    key: subIndex,
+                  }),
                 )}
               </View>
-            </View>
-          );
+            ) : undefined;
+
+          return renderListItemRow({
+            item,
+            ordered: block.ordered,
+            omitMarkers: block.omitMarkers,
+            allShortSingleChip,
+            kit,
+            phase: subList === undefined ? itemPhase : "complete",
+            key: index,
+            children: subList,
+          });
         })}
       </View>
     );

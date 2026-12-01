@@ -49,8 +49,21 @@ describe("parseEmphasis block delegation", () => {
       expect(list.items).toHaveLength(2);
       expect(list.items[0]?.tag).toEqual({ label: "BLOCKER", tone: "neutral" });
       expect(list.items[0]?.chips).toEqual([{ label: "Broken", tone: "error", icon: "Unlink" }]);
-      expect(list.items[0]?.body).toContain("- `simplify.go` passes");
-      expect(list.items[0]?.body).toContain("- **Do:** Extract block-delimited plain text");
+      expect(list.items[0]?.body).toBe(
+        "**`content.PlainText` strips paragraph structure before simplification, compounding PDF layout loss.**",
+      );
+      expect(list.items[0]?.subOrdered).toBe(false);
+      expect(list.items[0]?.subOmitMarkers).toBe(false);
+      expect(list.items[0]?.subItems).toEqual([
+        {
+          chips: [],
+          body: "`simplify.go` passes `source.SourceHTML` through `content.PlainText` (`sanitize.go`).",
+        },
+        {
+          chips: [{ label: "Do", tone: "action", icon: "ArrowRight" }],
+          body: "Extract block-delimited plain text (`\\n\\n` at block closing tags).",
+        },
+      ]);
       expect(list.items[1]?.body).toContain(
         "[ReaderArticle.tsx](file:///repo/ReaderArticle.tsx#L10)",
       );
@@ -168,17 +181,87 @@ describe("parseEmphasis block delegation", () => {
     }
   });
 
-  test("protects fences and streaming incomplete syntax cleanly", () => {
+  test("protects fences and strips trailing unclosed pill tokens only while streaming", () => {
     const fenced = "[[Done]] shipped\n\n```md\n[[Failed]]\n├── tree\n```";
     const data = parseEmphasis(fenced, "complete");
     expect(data?.blocks.map((b) => b.type)).toEqual(["chips", "markdown"]);
 
-    const streaming = "[[Done]] ok\n\n[[Unclosed";
-    expect(() => emphasisDataSchema.parse(parseEmphasis(streaming, "streaming"))).not.toThrow();
+    const streaming = parseEmphasis("[[Done]] ok\n\n[[Unclosed", "streaming");
+    expect(streaming?.blocks).toEqual([
+      {
+        type: "chips",
+        chips: [{ label: "Done", tone: "success", icon: "Check" }],
+        body: "ok",
+        inline: true,
+      },
+    ]);
+
+    const halfClosed = parseEmphasis("[[Done]] ok\n\n[[Done]", "streaming");
+    expect(halfClosed?.blocks).toHaveLength(1);
+
+    const loneBracket = parseEmphasis("- [[Done]] item\n[", "streaming");
+    expect(loneBracket?.blocks).toHaveLength(1);
+    expect(loneBracket?.blocks[0]?.type).toBe("list");
+
+    expect(parseEmphasis("[[Unclosed", "streaming")).toBeNull();
+
+    const streamedInlineCode = parseEmphasis("[[Done]] ok\n\n`[[Unclosed", "streaming");
+    expect(streamedInlineCode?.blocks[1]).toEqual({ type: "markdown", text: "`[[Unclosed" });
+
+    const streamedEscaped = parseEmphasis("[[Done]] ok\n\n\\[[Unclosed", "streaming");
+    expect(streamedEscaped?.blocks[1]).toEqual({ type: "markdown", text: "\\[[Unclosed" });
+
+    const completeUnclosed = parseEmphasis("[[Done]] ok\n\n[[Unclosed", "complete");
+    expect(completeUnclosed?.blocks[1]).toEqual({ type: "markdown", text: "[[Unclosed" });
 
     const unclosedFence = "[[Done]] ok\n\n```ts\nconst x = '[[Broken]]'";
     const streamedFence = parseEmphasis(unclosedFence, "streaming");
     expect(streamedFence?.blocks.map((b) => b.type)).toEqual(["chips", "markdown"]);
+  });
+
+  test("bails out on reference-link and footnote definitions while keeping indented code untouched", () => {
+    expect(
+      parseEmphasis(
+        "See [the spec][spec].\n\n[[Done]] shipped.\n\n[spec]: https://example.com",
+        "complete",
+      ),
+    ).toBeNull();
+    expect(
+      parseEmphasis("See note[^1].\n\n[[Done]] shipped.\n\n[^1]: important detail", "complete"),
+    ).toBeNull();
+
+    expect(
+      parseEmphasis("[[Done]] shipped\n\n```md\n[spec]: https://example.com\n```", "complete"),
+    ).not.toBeNull();
+    expect(
+      parseEmphasis("[Note]: prose with multiple words\n\n[[Done]] shipped", "complete"),
+    ).not.toBeNull();
+
+    expect(parseEmphasis("\n    [[Done]] indented", "complete")).toBeNull();
+    expect(parseEmphasis("Intro paragraph\n\n    [[Done]] indented", "complete")).toBeNull();
+    const afterHeading = parseEmphasis("## Status\n\n    [[Broken]] code block", "complete");
+    expect(afterHeading?.blocks).toEqual([
+      { type: "heading", level: 2, icon: "Gauge", title: "Status" },
+      { type: "markdown", text: "    [[Broken]] code block" },
+    ]);
+    const indentedInsideList = parseEmphasis(
+      "- [[Done]] ok\n\n      [[Broken]] code block",
+      "complete",
+    );
+    expect(indentedInsideList?.blocks).toEqual([
+      {
+        type: "list",
+        ordered: false,
+        start: 1,
+        omitMarkers: true,
+        items: [
+          {
+            chips: [{ label: "Done", tone: "success", icon: "Check" }],
+            body: "ok\n\n    [[Broken]] code block",
+          },
+        ],
+      },
+    ]);
   });
 
   test("leaves plain GFM tables in Markdown and promotes pill tables to table blocks", () => {

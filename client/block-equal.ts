@@ -3,6 +3,7 @@ import type {
   EmphasisTable,
   GaugeData,
   ListItem,
+  ListSubItem,
   PillData,
   StepData,
   TableCell,
@@ -54,7 +55,7 @@ export function sameSteps(a: readonly StepData[], b: readonly StepData[]): boole
   );
 }
 
-function sameListItem(a: ListItem, b: ListItem): boolean {
+function sameListSubItem(a: ListSubItem, b: ListSubItem): boolean {
   return (
     a.markerLabel === b.markerLabel &&
     a.leadMark === b.leadMark &&
@@ -62,6 +63,14 @@ function sameListItem(a: ListItem, b: ListItem): boolean {
     sameTag(a.tag, b.tag) &&
     sameArray(a.chips, b.chips, samePill)
   );
+}
+
+function sameListItem(a: ListItem, b: ListItem): boolean {
+  if (!sameListSubItem(a, b)) return false;
+  if (a.subOrdered !== b.subOrdered || a.subOmitMarkers !== b.subOmitMarkers) return false;
+  if (a.subItems === undefined && b.subItems === undefined) return true;
+  if (a.subItems === undefined || b.subItems === undefined) return false;
+  return sameArray(a.subItems, b.subItems, sameListSubItem);
 }
 
 function sameCell(a: TableCell, b: TableCell): boolean {

@@ -3,11 +3,13 @@ import type {
   EmphasisData,
   EmphasisTable,
   ListItem,
+  ListSubItem,
   StepData,
 } from "../shared/emphasis";
 import { parseTableAt } from "./parse-table";
 import {
   extractLeadPrefix,
+  findClosingTicks,
   isShortInlineBody,
   isTreeLine,
   normalizeInlinePills,
@@ -96,13 +98,22 @@ function startsBlock(lines: readonly string[], index: number): boolean {
   return false;
 }
 
+function toListSubItem(item: ListItem): ListSubItem {
+  const sub: ListSubItem = { chips: item.chips, body: item.body };
+  if (item.markerLabel !== undefined) sub.markerLabel = item.markerLabel;
+  if (item.tag !== undefined) sub.tag = item.tag;
+  if (item.leadMark !== undefined) sub.leadMark = item.leadMark;
+  return sub;
+}
+
 /**
- * Collects a contiguous or loose top-level list block. Returns null when no item
- * uses emphasis triggers so the entire nested list stays untouched in `<Markdown>`.
+ * Collects a contiguous or loose list block. Returns null when no item
+ * uses emphasis triggers so plain lists stay untouched in `<Markdown>`.
  */
 function consumeListAt(
   lines: readonly string[],
   start: number,
+  allowSubLists: boolean,
 ):
   | { block: Extract<EmphasisBlock, { type: "list" }>; next: number }
   | { block: null; next: number } {
@@ -175,18 +186,43 @@ function consumeListAt(
   let hasDecoratedItem = false;
   const items: ListItem[] = rawItems.map((raw) => {
     const lead = extractLeadPrefix(raw.firstLine);
-    const bodyLines = [lead !== null ? lead.rest : raw.firstLine, ...raw.continuation];
+
+    let trimmedEnd = raw.continuation.length;
+    while (trimmedEnd > 0 && (raw.continuation[trimmedEnd - 1] ?? "").trim().length === 0) {
+      trimmedEnd -= 1;
+    }
+    const trimmedCont = raw.continuation.slice(0, trimmedEnd);
+
+    let subStart = -1;
+    if (allowSubLists && trimmedCont.length > 0) {
+      subStart = trimmedCont.findIndex((line) => matchListStart(line) !== null);
+    }
+
+    let bodyCont = raw.continuation;
+    let subList: Extract<EmphasisBlock, { type: "list" }> | null = null;
+    if (subStart !== -1) {
+      const sub = consumeListAt(trimmedCont, subStart, false);
+      if (sub.block !== null && sub.next === trimmedCont.length) {
+        subList = sub.block;
+        bodyCont = trimmedCont.slice(0, subStart);
+        hasDecoratedItem = true;
+      }
+    }
+
+    const bodyLines = [lead !== null ? lead.rest : raw.firstLine, ...bodyCont];
     const bodyText = normalizeInlinePills(bodyLines.join("\n").trim()).text;
+    const item: ListItem = { chips: lead !== null ? lead.chips : [], body: bodyText };
+    if (opener.kind === "ordered") item.markerLabel = raw.markerLabel;
     if (lead !== null) {
       hasDecoratedItem = true;
-      const item: ListItem = { chips: lead.chips, body: bodyText };
-      if (opener.kind === "ordered") item.markerLabel = raw.markerLabel;
       if (lead.tag !== undefined) item.tag = lead.tag;
       if (lead.leadMark !== undefined) item.leadMark = lead.leadMark;
-      return item;
     }
-    const item: ListItem = { chips: [], body: bodyText };
-    if (opener.kind === "ordered") item.markerLabel = raw.markerLabel;
+    if (subList !== null) {
+      item.subItems = subList.items.map((sub) => toListSubItem(sub));
+      item.subOrdered = subList.ordered;
+      item.subOmitMarkers = subList.omitMarkers;
+    }
     return item;
   });
 
@@ -343,15 +379,15 @@ function eventAt(lines: readonly string[], index: number, state: ScanState): Lin
   }
 
   if (matchListStart(line) !== null) {
-    const list = consumeListAt(lines, index);
+    const list = consumeListAt(lines, index, true);
     if (list.block !== null) {
       return { kind: "list", block: list.block, next: list.next };
     }
     return { kind: "markdown-lines", lines: lines.slice(index, list.next), next: list.next };
   }
 
-  // Avoid stealing 4-space indented code blocks unless they sit inside a non-code block.
-  if (leadingSpaces(line) >= 4 && state.kind === "empty") {
+  // Avoid stealing 4-space indented code blocks or indented prose continuations.
+  if (leadingSpaces(line) >= 4) {
     return { kind: "markdown-lines", lines: [line], next: index + 1 };
   }
 
@@ -482,16 +518,10 @@ function transition(state: ScanState, event: LineEvent): { step: Step; normalize
       return unexpected(state, event);
 
     case "blank":
-      if (state.kind === "markdown-open") {
-        state.lines.push(event.line);
+      if (state.kind === "empty" || state.kind === "markdown-open") {
+        if (state.kind === "markdown-open") state.lines.push(event.line);
         return {
           step: { state, emitted: [] },
-          normalized: false,
-        };
-      }
-      if (state.kind === "empty") {
-        return {
-          step: { state: { kind: "markdown-open", lines: [] }, emitted: [] },
           normalized: false,
         };
       }
@@ -593,6 +623,109 @@ function mayHaveEmphasis(markdown: string): boolean {
 }
 
 const FENCE_WITH_INFO = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/;
+const FOOTNOTE_DEFINITION = /^ {0,3}\[\^[^[\]\s]+\]:(?:\s|$)/;
+const REFERENCE_DEFINITION =
+  /^ {0,3}\[(?!\s*\])(?:[^[\]\\]|\\.)+\]:\s*(?:<[^<>\n]*>|[^\s<>]+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/;
+
+function stepFenceMarker(
+  line: string,
+  fenceMarker: string | undefined,
+): { fenceMarker: string | undefined; insideFence: boolean; language: string } {
+  if (fenceMarker !== undefined) {
+    const close = line.match(FENCE_OPEN);
+    if (
+      close?.[1] !== undefined &&
+      close[1][0] === fenceMarker[0] &&
+      close[1].length >= fenceMarker.length &&
+      line.slice(close[0].length).trim().length === 0
+    ) {
+      return { fenceMarker: undefined, insideFence: true, language: "" };
+    }
+    return { fenceMarker, insideFence: true, language: "" };
+  }
+  const open = line.match(FENCE_WITH_INFO);
+  if (open?.[1] !== undefined) {
+    const marker = open[1];
+    const rest = open[2] ?? "";
+    if (!(marker[0] === "`" && rest.includes("`"))) {
+      const langMatch = rest.trimStart().match(/^([A-Za-z0-9_-]*)/);
+      return {
+        fenceMarker: marker,
+        insideFence: true,
+        language: (langMatch?.[1] ?? "").toLowerCase(),
+      };
+    }
+  }
+  return { fenceMarker: undefined, insideFence: false, language: "" };
+}
+
+/**
+ * Strips trailing half-typed `[[...` (including `[[Word]`) or lone `[` at EOF while streaming
+ * so partial pill markup never flashes into `<Markdown>` before closing brackets arrive.
+ */
+function stripStreamingIncompleteTail(markdown: string): string {
+  const lines = markdown.split("\n");
+  let fenceMarker: string | undefined;
+  for (let index = 0; index < lines.length - 1; index += 1) {
+    fenceMarker = stepFenceMarker(lines[index] ?? "", fenceMarker).fenceMarker;
+  }
+  const finalLine = lines[lines.length - 1] ?? "";
+  if (stepFenceMarker(finalLine, fenceMarker).insideFence) return markdown;
+
+  let cutIndex = -1;
+  for (let index = 0; index < finalLine.length;) {
+    const ch = finalLine[index];
+    if (ch === "\\" && index + 1 < finalLine.length) {
+      index += 2;
+      continue;
+    }
+    if (ch === "`") {
+      let tickEnd = index;
+      while (finalLine[tickEnd] === "`") tickEnd += 1;
+      const closeIndex = findClosingTicks(finalLine, tickEnd, tickEnd - index);
+      if (closeIndex === -1) return markdown;
+      index = closeIndex + (tickEnd - index);
+      continue;
+    }
+    if (finalLine.startsWith("[[", index)) {
+      const rest = finalLine.slice(index + 2);
+      const innerCandidate = rest.endsWith("]") ? rest.slice(0, -1) : rest;
+      if (
+        !innerCandidate.includes("[") &&
+        !innerCandidate.includes("]") &&
+        innerCandidate.length <= 32
+      ) {
+        cutIndex = index;
+        break;
+      }
+    }
+    if (ch === "[" && index === finalLine.length - 1) {
+      const prev = index > 0 ? finalLine[index - 1] : undefined;
+      if (prev === undefined || /\s/.test(prev)) {
+        cutIndex = index;
+        break;
+      }
+    }
+    index += 1;
+  }
+
+  if (cutIndex === -1) return markdown;
+  const truncatedLine = finalLine.slice(0, cutIndex).replace(/[ \t]+$/, "");
+  if (lines.length === 1) return truncatedLine;
+  if (truncatedLine.length === 0) return lines.slice(0, -1).join("\n");
+  return [...lines.slice(0, -1), truncatedLine].join("\n");
+}
+
+function hasReferenceDefinition(lines: readonly string[]): boolean {
+  let fenceMarker: string | undefined;
+  for (const line of lines) {
+    const step = stepFenceMarker(line, fenceMarker);
+    fenceMarker = step.fenceMarker;
+    if (step.insideFence) continue;
+    if (FOOTNOTE_DEFINITION.test(line) || REFERENCE_DEFINITION.test(line)) return true;
+  }
+  return false;
+}
 
 /**
  * True when `markdown` contains a top-level ```` ```ui ```` or ```` ```app ```` fence
@@ -601,27 +734,9 @@ const FENCE_WITH_INFO = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/;
 export function hasGenuiFence(markdown: string): boolean {
   let fenceMarker: string | undefined;
   for (const line of markdown.split("\n")) {
-    if (fenceMarker !== undefined) {
-      const close = line.match(FENCE_OPEN);
-      if (
-        close?.[1] !== undefined &&
-        close[1][0] === fenceMarker[0] &&
-        close[1].length >= fenceMarker.length &&
-        line.slice(close[0].length).trim().length === 0
-      ) {
-        fenceMarker = undefined;
-      }
-      continue;
-    }
-    const open = line.match(FENCE_WITH_INFO);
-    if (open?.[1] === undefined) continue;
-    const marker = open[1];
-    const rest = open[2] ?? "";
-    if (marker[0] === "`" && rest.includes("`")) continue;
-    const langMatch = rest.trimStart().match(/^([A-Za-z0-9_-]*)/);
-    const language = (langMatch?.[1] ?? "").toLowerCase();
-    if (language === "ui" || language === "app") return true;
-    fenceMarker = marker;
+    const step = stepFenceMarker(line, fenceMarker);
+    if (step.language === "ui" || step.language === "app") return true;
+    fenceMarker = step.fenceMarker;
   }
   return false;
 }
@@ -631,8 +746,10 @@ export function hasGenuiFence(markdown: string): boolean {
  * nothing this plugin decorates (keeping Paseo's built-in `AssistantMessage` and turn footer).
  */
 export function parseEmphasis(markdown: string, phase: EmphasisData["phase"]): EmphasisData | null {
-  if (!mayHaveEmphasis(markdown)) return null;
-  const lines = markdown.split("\n");
+  const source = phase === "streaming" ? stripStreamingIncompleteTail(markdown) : markdown;
+  if (!mayHaveEmphasis(source)) return null;
+  const lines = source.split("\n");
+  if (hasReferenceDefinition(lines)) return null;
   let state: ScanState = { kind: "empty" };
   const blocks: EmphasisBlock[] = [];
   let anyNormalized = false;

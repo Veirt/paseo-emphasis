@@ -41,4 +41,9 @@ describe("parseTableAt", () => {
     ]);
     expect(parsed?.table.rows[1]?.[0]).toEqual({ kind: "markdown", text: "`ui.tsx`" });
   });
+
+  test("rejects tables whose header and delimiter column counts differ", () => {
+    expect(parseTableAt(["| A | B | C |", "| --- |", "| [[Done]] | b | c |"], 0)).toBeNull();
+    expect(parseTableAt(["| A |", "| --- | --- |", "| [[Done]] | b |"], 0)).toBeNull();
+  });
 });

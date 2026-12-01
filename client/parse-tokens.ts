@@ -268,16 +268,23 @@ function inlinePillFallback(raw: string, insideBold: boolean): string {
   return insideBold ? text : `**${text}**`;
 }
 
+function leadingSpaces(line: string): number {
+  let count = 0;
+  while (count < line.length && line[count] === " ") count += 1;
+  return count;
+}
+
 /**
- * Replaces mid-prose `[[Word]]` pills in markdown strings destined for `<Markdown>` so
- * raw `[[...]]` syntax never leaks, while leaving fenced code, inline code spans, and
- * backslash escapes (`\[[`) untouched.
+ * Normalizes mid-prose `[[Word]]` pills in markdown strings destined for `<Markdown>` so
+ * raw `[[...]]` syntax never leaks, while leaving fenced code, indented code blocks,
+ * inline code spans, and backslash escapes (`\[[`) untouched.
  */
 export function normalizeInlinePills(markdown: string): { text: string; changed: boolean } {
   if (!markdown.includes("[[")) return { text: markdown, changed: false };
   const lines = markdown.split("\n");
   let fenceMarker: string | undefined;
   let boldMarker: "**" | "__" | undefined;
+  let canStartIndentedCode = true;
   let changed = false;
   const output: string[] = [];
 
@@ -287,24 +294,35 @@ export function normalizeInlinePills(markdown: string): { text: string; changed:
       if (
         fenceMatch?.[1] !== undefined &&
         fenceMatch[1][0] === fenceMarker[0] &&
-        fenceMatch[1].length >= fenceMarker.length
+        fenceMatch[1].length >= fenceMarker.length &&
+        line.slice(fenceMatch[0].length).trim().length === 0
       ) {
         fenceMarker = undefined;
       }
       output.push(line);
       continue;
     }
-    if (fenceMatch?.[1] !== undefined) {
+    if (
+      fenceMatch?.[1] !== undefined &&
+      !(fenceMatch[1][0] === "`" && line.slice(fenceMatch[0].length).includes("`"))
+    ) {
       fenceMarker = fenceMatch[1];
       boldMarker = undefined;
+      canStartIndentedCode = false;
       output.push(line);
       continue;
     }
     if (line.trim().length === 0) {
       boldMarker = undefined;
+      canStartIndentedCode = true;
       output.push(line);
       continue;
     }
+    if (canStartIndentedCode && leadingSpaces(line) >= 4) {
+      output.push(line);
+      continue;
+    }
+    canStartIndentedCode = false;
 
     const result = normalizeLineInlinePills(line, boldMarker);
     boldMarker = result.boldMarker;
@@ -347,12 +365,25 @@ function normalizeLineInlinePills(
       index = tickEnd;
       continue;
     }
-    if (
-      (line.startsWith("**", index) || line.startsWith("__", index)) &&
-      (boldMarker === undefined || line.startsWith(boldMarker, index))
-    ) {
+    if (line.startsWith("**", index) || line.startsWith("__", index)) {
       const marker = line.startsWith("**", index) ? "**" : "__";
-      boldMarker = boldMarker === undefined ? marker : undefined;
+      const prevChar = index > 0 ? line[index - 1] : undefined;
+      const nextChar = line[index + 2];
+      const isIntrawordUnderscore =
+        marker === "__" &&
+        prevChar !== undefined &&
+        nextChar !== undefined &&
+        /[A-Za-z0-9_]/.test(prevChar) &&
+        /[A-Za-z0-9_]/.test(nextChar);
+      if (!isIntrawordUnderscore) {
+        if (boldMarker === undefined) {
+          if (nextChar !== undefined && !/\s/.test(nextChar)) {
+            boldMarker = marker;
+          }
+        } else if (boldMarker === marker && prevChar !== undefined && !/\s/.test(prevChar)) {
+          boldMarker = undefined;
+        }
+      }
       out += marker;
       index += 2;
       continue;
@@ -375,7 +406,7 @@ function normalizeLineInlinePills(
   return { text: out, boldMarker, changed };
 }
 
-function findClosingTicks(text: string, from: number, length: number): number {
+export function findClosingTicks(text: string, from: number, length: number): number {
   let cursor = from;
   while (cursor < text.length) {
     if (text[cursor] === "`") {

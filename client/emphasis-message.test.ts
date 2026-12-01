@@ -178,8 +178,22 @@ describe("EmphasisMessage", () => {
       expect(colors.every((color) => typeof color === "string" && color.length > 0)).toBe(true);
       expect(colors).toContain(DARK_THEME.colors.foregroundMuted);
       expect(countElementType(tree, "Pressable")).toBe(0);
-      expect(countElementType(tree, "Markdown")).toBe(3);
+      expect(countElementType(tree, "Markdown")).toBe(5);
       expect(countElementType(tree, "StreamedText")).toBe(4);
+      const texts: string[] = [];
+      const collectTexts = (node: ReactNode): void => {
+        if (typeof node === "string") {
+          texts.push(node);
+          return;
+        }
+        if (Array.isArray(node)) {
+          for (const child of node) collectTexts(child);
+          return;
+        }
+        if (isValidElement(node)) collectTexts(readProps(node).children);
+      };
+      collectTexts(tree);
+      expect(texts).toContain("Do");
     },
   );
 

@@ -162,4 +162,17 @@ describe("normalizeInlinePills", () => {
       ].join("\n"),
     );
   });
+
+  test("handles closing fences with suffixes, intraword underscores, and indented code", () => {
+    const fenced = ["```ts", "```notclose", "[[Done]]", "```", "after [[Done]]"].join("\n");
+    expect(normalizeInlinePills(fenced).text).toBe(
+      ["```ts", "```notclose", "[[Done]]", "```", "after **✓ Done**"].join("\n"),
+    );
+
+    const intraword = "check foo__bar and 2 ** 3 then [[Done]]";
+    expect(normalizeInlinePills(intraword).text).toBe("check foo__bar and 2 ** 3 then **✓ Done**");
+
+    const indented = ["    [[Done]] stays literal", "", "    [[Failed]] still code"].join("\n");
+    expect(normalizeInlinePills(indented)).toEqual({ text: indented, changed: false });
+  });
 });

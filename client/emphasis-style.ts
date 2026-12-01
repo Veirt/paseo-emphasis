@@ -158,6 +158,7 @@ interface EmphasisStyles {
   listRow: ViewStyle;
   listGutter: ViewStyle;
   listContent: ViewStyle;
+  subList: ViewStyle;
   bulletDot: ViewStyle;
   gutterNumber: TextStyle;
   stepperRow: ViewStyle;
@@ -263,6 +264,11 @@ export function buildStyles(
     listContent: {
       flex: 1,
       minWidth: 0,
+      gap: compact ? 4 : 5,
+    },
+    subList: {
+      marginTop: compact ? 4 : 5,
+      paddingLeft: compact ? 12 : 16,
       gap: compact ? 4 : 5,
     },
     bulletDot: {

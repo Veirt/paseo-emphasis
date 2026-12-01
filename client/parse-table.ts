@@ -132,8 +132,8 @@ export function parseTableAt(
   if (!delimiterCells.every((cell) => DELIMITER_CELL.test(cell))) return null;
 
   const rawHeader = splitTableCells(headerRaw);
-  const columnCount = Math.max(rawHeader.length, delimiterCells.length);
-  if (rawHeader.length !== delimiterCells.length && rawHeader.length === 0) return null;
+  if (rawHeader.length !== delimiterCells.length) return null;
+  const columnCount = rawHeader.length;
 
   const aligns = Array.from({ length: columnCount }, (_, column) =>
     alignOf(delimiterCells[column] ?? "---"),
