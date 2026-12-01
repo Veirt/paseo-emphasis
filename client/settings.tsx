@@ -3,37 +3,49 @@ import { SettingsCard, SettingsSection, SettingsSwitch } from "@getpaseo/plugin/
 import { Text, View } from "react-native";
 import { emphasisSettings } from "../shared/settings";
 
-export function EmphasisSettingsScreen({ theme }: PluginSurfaceProps) {
+export function EmphasisSettingsScreen({ theme, layout }: PluginSurfaceProps) {
   const settings = useSettings(emphasisSettings);
+  const padding = layout.compact ? 12 : 16;
+  const gap = layout.compact ? 12 : 16;
+  const textSize = layout.compact ? 12.5 : 13;
 
   if (settings.status === "loading") {
     return (
-      <View style={{ padding: 16 }}>
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13 }}>Loading settings…</Text>
+      <View style={{ padding }}>
+        <Text style={{ color: theme.colors.foregroundMuted, fontSize: textSize }}>
+          Loading settings…
+        </Text>
       </View>
     );
   }
 
   if (settings.status !== "ready") {
     return (
-      <View style={{ padding: 16 }}>
-        <Text style={{ color: theme.colors.statusDanger, fontSize: 13 }}>{settings.error}</Text>
+      <View style={{ padding }}>
+        <Text style={{ color: theme.colors.statusDanger, fontSize: textSize }}>
+          {settings.error}
+        </Text>
       </View>
     );
   }
 
-  const { values, revision, save } = settings;
+  const { values, revision, save, saving, saveError } = settings;
 
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap }}>
       <SettingsSection title="Agent guidance">
         <SettingsCard>
           <SettingsSwitch
-            label="Teach new agents the reply format"
-            hint="Adds the reply-format guidance to new agents' system prompt when they are created. For an existing agent, run /emphasis in the composer."
+            label="Teach agents the reply format"
+            hint="Appends reply-format guidance when interactive agents open or resume without changing saved agent config. Takes effect on the next open or resume. For ACP providers or an active turn, run /emphasis in the composer."
             value={values.autoInstructions}
+            disabled={saving}
+            error={saveError}
             onValueChange={(autoInstructions) => {
-              void save({ ...values, autoInstructions }, revision);
+              if (saving) return;
+              void save({ ...values, autoInstructions }, revision).catch((error: unknown) => {
+                console.error("emphasis settings save failed", error);
+              });
             }}
           />
         </SettingsCard>

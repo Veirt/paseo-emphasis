@@ -5,16 +5,16 @@ function pills(words: readonly string[]): string {
 }
 
 /**
- * The marker inside the reply-format guidance, so a re-created or duplicated agent config
- * never stacks a second copy.
+ * The marker inside the reply-format guidance, so an interactive session open that already
+ * received emphasis guidance never stacks a second copy.
  */
 export const EMPHASIS_MARKER = "[paseo-emphasis]";
 
 /**
- * The reply format agents are taught in their system prompt at agent creation. It is derived
- * from research into how agent output meets a human attention window: the outcome first with
- * numbers on the chip, one scan order for reports, uncertainty surfaced, and detail on demand.
- * The word lists come straight from `VOCABULARY`.
+ * The reply format agents are taught via `appendSystemPrompt` when an interactive session
+ * opens. It is derived from research into how agent output meets a human attention window: the
+ * outcome first with numbers on the chip, one scan order for reports, uncertainty surfaced,
+ * and detail on demand. The word lists come straight from `VOCABULARY`.
  */
 export function buildFullInstructions(): string {
   return `${EMPHASIS_MARKER} reply-format guidance from the Emphasis plugin for Paseo.
