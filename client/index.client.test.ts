@@ -17,7 +17,6 @@ vi.mock("react-native", () => ({
   StyleSheet: { hairlineWidth: 1 },
   View: "View",
   Text: "Text",
-  ScrollView: "ScrollView",
 }));
 
 vi.mock("@getpaseo/plugin/client", () => ({
@@ -27,6 +26,7 @@ vi.mock("@getpaseo/plugin/client", () => ({
 vi.mock("@getpaseo/plugin/client/ui", () => ({
   Icon: "Icon",
   Markdown: "Markdown",
+  ScrollView: "ScrollView",
   StreamedText: "StreamedText",
   SettingsCard: "SettingsCard",
   SettingsSection: "SettingsSection",

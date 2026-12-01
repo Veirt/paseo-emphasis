@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import { ACTION_WORDS, CONTEXT_WORDS, TAUGHT_HEADINGS, VOCABULARY } from "../shared/vocabulary";
+import { ACTION_ICONS, LABEL_ICONS } from "./emphasis-icons";
 import {
   extractLeadPrefix,
   isPlainProse,
@@ -102,6 +104,29 @@ describe("parseIconHeading", () => {
     expect(parseIconHeading("### 1. Interpretation call (Content vs. Librarian Notes)")).toBeNull();
     expect(parseIconHeading("## Status with [link](https://example.com)")).toBeNull();
     expect(parseIconHeading("## Status `code`")).toBeNull();
+  });
+
+  test("keeps vocabulary, context words, action badges, and taught headings covered by icons", () => {
+    for (const [tone, group] of Object.entries(VOCABULARY)) {
+      for (const word of [...group.core, ...group.also]) {
+        const pill = parsePill(word);
+        expect(pill.tone).toBe(tone);
+        expect(pill.icon).toBeTypeOf("string");
+      }
+    }
+    for (const word of CONTEXT_WORDS) {
+      const pill = parsePill(word);
+      expect(pill.tone).toBe("neutral");
+      expect(pill.icon).toBeTypeOf("string");
+    }
+    expect(Object.keys(ACTION_ICONS).sort()).toEqual(
+      ACTION_WORDS.map((word) => word.toLowerCase()).sort(),
+    );
+    for (const heading of TAUGHT_HEADINGS) {
+      const parsed = parseIconHeading(`## ${heading}`);
+      expect(parsed).not.toBeNull();
+      expect(parsed?.icon).toBe(LABEL_ICONS[heading.toLowerCase()]);
+    }
   });
 });
 

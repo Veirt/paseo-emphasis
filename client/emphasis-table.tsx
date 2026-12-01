@@ -1,6 +1,6 @@
-import { Icon, Markdown } from "@getpaseo/plugin/client/ui";
+import { Icon, Markdown, ScrollView } from "@getpaseo/plugin/client/ui";
 import { memo, type ReactNode, useMemo } from "react";
-import { ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import type {
   EmphasisAlign,
   EmphasisData,
@@ -109,11 +109,13 @@ function CellContent({
       return (
         <View style={[{ flexDirection: "row", alignItems: "center", gap: 6 }, rowAlignment(align)]}>
           {cell.text ? renderShortInlineText(cell.text, kit, phase) : null}
-          <Icon
-            name={markIcon(cell.pass)}
-            size={kit.iconSize + 1}
-            color={cell.pass ? kit.colors.statusSuccess : kit.colors.statusDanger}
-          />
+          <View accessible accessibilityLabel={cell.pass ? "Passed" : "Failed"}>
+            <Icon
+              name={markIcon(cell.pass)}
+              size={kit.iconSize + 1}
+              color={cell.pass ? kit.colors.statusSuccess : kit.colors.statusDanger}
+            />
+          </View>
         </View>
       );
     case "chips":
@@ -179,7 +181,11 @@ export const EmphasisTable = memo(
             {table.header.map((cell, index) => {
               const align = table.aligns[index] ?? "none";
               return (
-                <View key={index} style={cellBox(weights[index] ?? 6, compact, align)}>
+                <View
+                  key={index}
+                  accessibilityRole="header"
+                  style={cellBox(weights[index] ?? 6, compact, align)}
+                >
                   <CellContent cell={cell} kit={kit} align={align} isHeader phase="complete" />
                 </View>
               );

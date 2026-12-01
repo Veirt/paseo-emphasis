@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildFullInstructions, EMPHASIS_MARKER } from "./instructions";
-import { CONTEXT_WORDS, VOCABULARY } from "./vocabulary";
+import { ACTION_WORDS, CONTEXT_WORDS, TAUGHT_HEADINGS, VOCABULARY } from "./vocabulary";
 
 describe("buildFullInstructions", () => {
   const text = buildFullInstructions();
@@ -15,12 +15,15 @@ describe("buildFullInstructions", () => {
     }
   });
 
-  it("teaches the context words", () => {
+  it("teaches the context words, action badges, and icon headings", () => {
     for (const word of CONTEXT_WORDS) expect(text).toContain(`[[${word}]]`);
+    for (const word of ACTION_WORDS) expect(text).toContain(`**${word}:**`);
+    for (const heading of TAUGHT_HEADINGS) expect(text).toContain(`## ${heading}`);
   });
 
-  it("teaches the combined workflow with generative ui blocks", () => {
+  it("enforces mutual exclusion between Emphasis markup and Generative UI fences", () => {
     expect(text).toContain("```ui");
-    expect(text).toContain("Generative UI plugin");
+    expect(text).toContain("```app");
+    expect(text).toContain("never mix");
   });
 });

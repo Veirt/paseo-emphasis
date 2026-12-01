@@ -6,16 +6,13 @@ vi.mock("react-native", () => ({
   StyleSheet: { hairlineWidth: 1 },
   View: "View",
   Text: "Text",
-  ScrollView: "ScrollView",
-  Pressable: "Pressable",
 }));
 
 vi.mock("@getpaseo/plugin/client/ui", () => ({
   Icon: "Icon",
   Markdown: "Markdown",
+  ScrollView: "ScrollView",
   StreamedText: "StreamedText",
-  copyText: vi.fn(() => Promise.resolve()),
-  useToast: () => ({ show: vi.fn(), error: vi.fn() }),
 }));
 
 vi.mock("react", async (importOriginal) => {
@@ -23,10 +20,6 @@ vi.mock("react", async (importOriginal) => {
   return {
     ...actual,
     useMemo: <T>(factory: () => T) => factory(),
-    useCallback: <T extends (...args: never[]) => unknown>(fn: T) => fn,
-    useState: <T>(initial: T) => [initial, vi.fn()],
-    useRef: <T>(initial: T) => ({ current: initial }),
-    useEffect: vi.fn(),
   };
 });
 
@@ -177,23 +170,41 @@ describe("EmphasisMessage", () => {
       expect(colors.length).toBeGreaterThan(0);
       expect(colors.every((color) => typeof color === "string" && color.length > 0)).toBe(true);
       expect(colors).toContain(DARK_THEME.colors.foregroundMuted);
-      expect(countElementType(tree, "Pressable")).toBe(0);
       expect(countElementType(tree, "Markdown")).toBe(5);
       expect(countElementType(tree, "StreamedText")).toBe(4);
       const texts: string[] = [];
-      const collectTexts = (node: ReactNode): void => {
+      const a11yLabels: string[] = [];
+      const headerRoles: number[] = [];
+      const collect = (node: ReactNode): void => {
         if (typeof node === "string") {
           texts.push(node);
           return;
         }
         if (Array.isArray(node)) {
-          for (const child of node) collectTexts(child);
+          for (const child of node) collect(child);
           return;
         }
-        if (isValidElement(node)) collectTexts(readProps(node).children);
+        if (isValidElement(node)) {
+          const props =
+            typeof node.props === "object" && node.props !== null ? node.props : undefined;
+          if (
+            props &&
+            "accessibilityLabel" in props &&
+            typeof props.accessibilityLabel === "string"
+          ) {
+            a11yLabels.push(props.accessibilityLabel);
+          }
+          if (props && "accessibilityRole" in props && props.accessibilityRole === "header") {
+            headerRoles.push(1);
+          }
+          collect(readProps(node).children);
+        }
       };
-      collectTexts(tree);
+      collect(tree);
       expect(texts).toContain("Do");
+      expect(a11yLabels).toContain("12 of 12");
+      expect(a11yLabels).toContain("4 of 5");
+      expect(headerRoles.length).toBeGreaterThanOrEqual(3);
     },
   );
 
@@ -236,13 +247,27 @@ describe("EmphasisMessage", () => {
     expect(streamedPhases).toEqual(["complete", "streaming"]);
   });
 
-  test("aligns status pills with Paseo StatusBadge calm borders", async () => {
-    const { toneVisual } = await import("./emphasis-style");
+  test("aligns status pills, tinted hex/rgb inputs, and host heading scale", async () => {
+    const { headingSize, tinted, toneVisual } = await import("./emphasis-style");
     expect(toneVisual("success", DARK_THEME.colors).border).toBe("transparent");
     expect(toneVisual("warning", DARK_THEME.colors).border).toBe("transparent");
     expect(toneVisual("action", DARK_THEME.colors).border).toBe("transparent");
     expect(toneVisual("error", DARK_THEME.colors).border).not.toBe("transparent");
     expect(toneVisual("neutral", DARK_THEME.colors).border).toBe(DARK_THEME.colors.border);
+
+    expect(tinted("#abc", 0x20)).toBe("#aabbcc20");
+    expect(tinted("#abcd", 0x20)).toBe("#aabbcc20");
+    expect(tinted("#112233", 0x40)).toBe("#11223340");
+    expect(tinted("#112233ff", 0x40)).toBe("#11223340");
+    expect(tinted("rgb(10, 20, 30)", 128)).toBe("rgba(10, 20, 30, 0.502)");
+    expect(tinted("rgba(10, 20, 30, 0.9)", 128)).toBe("rgba(10, 20, 30, 0.502)");
+
+    expect([1, 2, 3, 4, 5, 6].map((level) => headingSize(level, false))).toEqual([
+      27, 24, 20, 19, 17, 17,
+    ]);
+    expect([1, 2, 3, 4, 5, 6].map((level) => headingSize(level, true))).toEqual([
+      26, 22, 19, 18, 16, 16,
+    ]);
   });
 
   test("memoized closed blocks skip re-render when an equal cloned block arrives while streaming", async () => {

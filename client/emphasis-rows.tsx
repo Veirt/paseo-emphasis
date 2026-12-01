@@ -1,4 +1,3 @@
-import { Icon } from "@getpaseo/plugin/client/ui";
 import { Fragment, memo, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { EmphasisBlock, EmphasisData, ListSubItem, StepData } from "../shared/emphasis";
@@ -11,6 +10,7 @@ import {
   sameStrings,
 } from "./block-equal";
 import {
+  DecorativeIcon,
   MiniBar,
   renderChip,
   renderListMarker,
@@ -47,13 +47,14 @@ export const HeadingBlock = memo(
     const size = headingSize(block.level, kit.compact);
     return (
       <View style={[kit.styles.headingRow, isFirst ? undefined : kit.styles.headingSpacing]}>
-        <Icon
+        <DecorativeIcon
           name={block.icon}
           size={Math.min(Math.max(size - 4, 14), 19)}
           color={kit.colors.foregroundMuted}
         />
         <Text
           selectable
+          accessibilityRole="header"
           style={[kit.styles.headingText, { fontSize: size, lineHeight: Math.round(size * 1.3) }]}
         >
           {block.title}
@@ -243,7 +244,7 @@ export function renderStepperRow(
         );
         const chevron =
           index < steps.length - 1 ? (
-            <Icon
+            <DecorativeIcon
               key={`chevron-${index}`}
               name="ChevronRight"
               size={iconSize}

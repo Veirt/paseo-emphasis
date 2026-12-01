@@ -12,6 +12,27 @@ import {
   type RenderKit,
 } from "./emphasis-style";
 
+/** Renders an icon hidden from assistive technology beside an already-labeled text label. */
+export function DecorativeIcon({
+  name,
+  size,
+  color,
+}: {
+  name: string;
+  size: number;
+  color: string;
+}): ReactNode {
+  return (
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    >
+      <Icon name={name} size={size} color={color} />
+    </View>
+  );
+}
+
 /**
  * Discrete segments for small totals, continuous fill beyond them.
  */
@@ -31,10 +52,15 @@ export function MiniBar({
   maxSegments: number;
 }) {
   const total = Math.max(gauge.total, 0);
+  const label = `${gauge.filled} of ${gauge.total}`;
   if (total > 0 && total <= maxSegments) {
     const segment = (width - (total - 1) * 1.5) / total;
     return (
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 1.5 }}>
+      <View
+        accessible
+        accessibilityLabel={label}
+        style={{ flexDirection: "row", alignItems: "center", gap: 1.5 }}
+      >
         {Array.from({ length: total }, (_, index) => (
           <View
             key={index}
@@ -52,6 +78,8 @@ export function MiniBar({
   const ratio = total > 0 ? Math.min(1, gauge.filled / total) : 0;
   return (
     <View
+      accessible
+      accessibilityLabel={label}
       style={{
         width,
         height,
@@ -78,7 +106,9 @@ export function renderChip(chip: PillData, kit: RenderKit, key: number): ReactNo
       key={key}
       style={[kit.styles.pill, { backgroundColor: visual.background, borderColor: visual.border }]}
     >
-      {chip.icon ? <Icon name={chip.icon} size={kit.iconSize} color={visual.foreground} /> : null}
+      {chip.icon ? (
+        <DecorativeIcon name={chip.icon} size={kit.iconSize} color={visual.foreground} />
+      ) : null}
       <Text
         selectable
         style={[
@@ -149,7 +179,11 @@ export function renderListMarker(
 ): ReactNode {
   if (leadMark !== undefined) {
     return (
-      <View style={{ marginTop: kit.compact ? 4 : 5 }}>
+      <View
+        accessible
+        accessibilityLabel={leadMark ? "Passed" : "Failed"}
+        style={{ marginTop: kit.compact ? 4 : 5 }}
+      >
         <Icon
           name={markIcon(leadMark)}
           size={kit.iconSize + 1}

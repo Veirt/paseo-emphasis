@@ -17,14 +17,15 @@ interface ToneVisual {
 /** Converts a CSS hex or rgb color into an alpha-blended color string. */
 export function tinted(color: string, alpha255: number): string {
   const clamped = Math.max(0, Math.min(255, Math.round(alpha255)));
-  if (/^#[0-9a-fA-F]{6}$/.test(color)) {
-    return `${color}${clamped.toString(16).padStart(2, "0")}`;
+  const alphaHex = clamped.toString(16).padStart(2, "0");
+  if (/^#[0-9a-fA-F]{6}$/.test(color) || /^#[0-9a-fA-F]{8}$/.test(color)) {
+    return `${color.slice(0, 7)}${alphaHex}`;
   }
-  if (/^#[0-9a-fA-F]{3}$/.test(color)) {
+  if (/^#[0-9a-fA-F]{3}$/.test(color) || /^#[0-9a-fA-F]{4}$/.test(color)) {
     const r = color[1] ?? "0";
     const g = color[2] ?? "0";
     const b = color[3] ?? "0";
-    return `#${r}${r}${g}${g}${b}${b}${clamped.toString(16).padStart(2, "0")}`;
+    return `#${r}${r}${g}${g}${b}${b}${alphaHex}`;
   }
   const rgb = color.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
   if (rgb) {
@@ -135,9 +136,9 @@ export function monospaceFamily(platform: Platform): string {
 
 /** Matches Paseo's markdown heading scale relative to its 16/17px content size. */
 export function headingSize(level: number, compact: boolean): number {
-  const regular = [26, 22, 19, 17, 16, 16];
-  const small = [24, 21, 18, 16, 15, 15];
-  return (compact ? small : regular)[level - 1] ?? 16;
+  const regular = [27, 24, 20, 19, 17, 17];
+  const small = [26, 22, 19, 18, 16, 16];
+  return (compact ? small : regular)[level - 1] ?? 17;
 }
 
 interface EmphasisStyles {

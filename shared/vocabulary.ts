@@ -49,3 +49,17 @@ export const VOCABULARY: Record<
 
 /** Neutral soft-blue words that still carry an icon. */
 export const CONTEXT_WORDS = ["Inferred", "New", "Changed", "Optional"];
+
+/** Explicit action lead-ins rendered as calm action badges (`**Do:**`, `**Next:**`, ...). */
+export const ACTION_WORDS = ["Do", "Next", "Check", "Fix", "Unblock", "See"] as const;
+
+/** Plain Markdown headings that gain a matching Lucide icon and are taught to agents. */
+export const TAUGHT_HEADINGS = [
+  "Result",
+  "Findings",
+  "What changed",
+  "Why",
+  "Risk",
+  "What to check",
+  "Next",
+] as const;

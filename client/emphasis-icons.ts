@@ -100,6 +100,12 @@ export const LABEL_ICONS: Record<string, string> = {
   status: "Gauge",
   progress: "Gauge",
   decision: "GitFork",
+  "what changed": "Pencil",
+  "what to check": "SquareCheck",
+  summary: "Flag",
+  changes: "Pencil",
+  tests: "FlaskConical",
+  checks: "SquareCheck",
 };
 
 /** Lead-in words naming an explicit action or ask; rendered as calm action badges when leading a block. */
@@ -109,10 +115,6 @@ export const ACTION_ICONS: Record<string, string> = {
   next: "ArrowRight",
   fix: "Wrench",
   unblock: "Unlock",
-  left: "Ellipsis",
-  run: "Play",
-  guard: "Shield",
-  undo: "Undo2",
   see: "ExternalLink",
 };
 

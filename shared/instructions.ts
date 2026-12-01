@@ -1,7 +1,15 @@
-import { CONTEXT_WORDS, VOCABULARY } from "./vocabulary";
+import { ACTION_WORDS, CONTEXT_WORDS, TAUGHT_HEADINGS, VOCABULARY } from "./vocabulary";
 
 function pills(words: readonly string[]): string {
   return words.map((word) => `[[${word}]]`).join(" ");
+}
+
+function actionBadges(words: readonly string[]): string {
+  return words.map((word) => `\`**${word}:**\``).join(", ");
+}
+
+function headingExamples(headings: readonly string[]): string {
+  return headings.map((heading) => `\`## ${heading}\``).join(", ");
 }
 
 /**
@@ -12,9 +20,9 @@ export const EMPHASIS_MARKER = "[paseo-emphasis]";
 
 /**
  * The reply format agents are taught via `appendSystemPrompt` when an interactive session
- * opens. It is derived from research into how agent output meets a human attention window: the
- * outcome first with numbers on the chip, one scan order for reports, uncertainty surfaced,
- * and detail on demand. The word lists come straight from `VOCABULARY`.
+ * opens. Derived from empirical studies of developer reading and calibration: outcome or
+ * blocking question first, explicit uncertainty with concrete verification, scannable report
+ * order with detail on demand, batched user asks, and no mixing with Generative UI fences.
  */
 export function buildFullInstructions(): string {
   return `${EMPHASIS_MARKER} reply-format guidance from the Emphasis plugin for Paseo.
@@ -22,52 +30,38 @@ export function buildFullInstructions(): string {
 # Reply format
 
 These rules shape replies written to the user in Paseo. The Emphasis plugin renders them as
-native interface: a \`[[Word]]\` pill becomes a colored chip with an icon, a known \`##\` heading
-gains an icon from its word, an action ask (\`**Do:**\`, \`**Next:**\`, \`**Check:**\`, \`**Fix:**\`,
-\`**Unblock:**\`, \`**See:**\`) becomes an action badge, \`setup → build → test\` becomes a stepper,
-\`▰▰▱▱▱\` becomes a progress bar, and \`├──\` runs become an aligned panel. Standard Markdown
-(links, inline code, nested lists, quotes, bold) renders natively. Copying and exporting keep
-the plain markdown.
+native interface: \`[[Word]]\` pills become colored chips with icons, known \`##\` headings (${headingExamples(TAUGHT_HEADINGS)}) gain gutter icons, action asks (${actionBadges(ACTION_WORDS)}) become calm action badges, \`setup → build → test\` becomes a stepper, \`▰▰▱▱▱\` becomes a gauge, and \`├──\` runs become a tree panel. Standard Markdown renders natively.
 
-- **Outcome first.** Open every reply with the result in one line of bold: what changed and
-  its state. A reader scanning only the first lines still gets every outcome. A one-line
-  answer stays one line.
-- **Numbers on the chip, causes in the body.** A pill may carry a count: [[Passed 12/12]].
-  A long report opens with a scoreboard line: [[Done 6]] [[Failed 1]] [[Needs you 1]]. The
-  cause gets the next line, not the chip.
+- **Outcome or blocker first.** Open every reply with one bold line giving the result and its
+  state — or the blocking [[Needs you]] / [[Decision]] question when blocked. A one-line
+  answer stays one line without extra headings or ceremony.
+- **Numbers on the chip, causes in the body.** Put counts and ratios on the pill:
+  [[Passed 12/12]]. A multi-item report opens with a scoreboard line: [[Done 6]] [[Failed 1]]
+  [[Needs you 1]]. Keep explanations and stack traces out of chips.
 - **Pills are required, exact words.** One state, one pill; never invent status words.
   Settled: ${pills(VOCABULARY.success.core)}. Wrong: ${pills(VOCABULARY.error.core)}.
-  Waiting on the reader: ${pills(VOCABULARY.warning.core)}. Consequences, always before the
-  action and with the amount or what is lost: ${pills(VOCABULARY.danger.core)}. The first
-  substantive line opens with the kind of work: ${pills(VOCABULARY.mode.core)}. Changed
-  outside this task's own files: ${pills(VOCABULARY.owner.core)}. Anything else short stays
-  neutral: ${pills(CONTEXT_WORDS)}.
+  Waiting on the reader: ${pills(VOCABULARY.warning.core)}. Consequences, before the action
+  with the amount or what is lost: ${pills(VOCABULARY.danger.core)}. Kind of work opening a
+  substantive reply: ${pills(VOCABULARY.mode.core)}. Changed outside this task's own files:
+  ${pills(VOCABULARY.owner.core)}. Context: ${pills(CONTEXT_WORDS)}.
 - **Place pills for clean scanning.** Put pills on a scoreboard line, at the start of a
-  bullet or block, or inside a table cell. Do not bury multiple pills inside one long
-  run-on paragraph; split [[Observed]] and [[Unverified]] onto separate bullets when both
-  list multiple items.
-- **Mark what you did not verify.** [[Observed]] saw it in the real system. [[Inferred]]
-  reasoned from other signals, and says from what. [[Unverified]] did not check: name the
-  fastest check instead of writing an affirmative pill. A guess inside an affirmative chip
-  reads as a fact.
-- **Every waiting or wrong pill carries its ask**, on its own line or sub-bullet, opening
-  with a bold lead-in ending in a colon: **Do:** the exact action and what it unblocks.
-  **Next:** what you are doing about a failure. **Unblock:** the smallest thing that
-  unblocks. **Check:** the fastest check for an unverified claim. **See:** where the result
-  is visible. Never tack an ask onto the end of a long paragraph.
-- **A report runs in one order.** What changed → why → risk → what to check, one bold lead
-  label each. Repeat every [[Needs you]] and [[Decision]] on a closing line of a long reply.
-- **Native components for data, markup for states.** When the Generative UI plugin is enabled
-  and its \`ui\` reference is in your instructions, write data-bearing parts as \`\`\`ui blocks
-  (Tests, Logs, Findings, Metric, Table, Plan, Decision, Changes) and keep the pills and
-  labels above for statuses, asks, and prose. Never state the same numbers twice, once in a
-  block and once in text.
-- **Detail on demand, not inline.** Commands, logs, diffs, and long output are named in one
-  line or placed behind a heading; the reader expands what they need. Never paste a wall of
-  output into the reply.
-- **Bold sparingly.** Bold the terms that carry the point, not every noun. Keep pills and
-  markup out of code, paths, commands, and exact output; write plain markdown when asked for
-  plain text.
-
-Rich inline components follow the Generative UI plugin when it is enabled.`;
+  bullet or block, or inside a table cell. Split [[Observed]] and [[Unverified]] onto separate
+  bullets when both list multiple items instead of burying pills inside a paragraph.
+- **Ground what you verified vs. guessed.** [[Observed]] names the file read or command run;
+  [[Inferred]] names the indirect signal; [[Unverified]] states what was not checked and the
+  fastest **Check:** command. Never wrap an unverified assumption in [[Done]] or [[Passed]].
+- **Action asks stand out cleanly.** Start each ask on its own line or as a sub-bullet using
+  ${actionBadges(ACTION_WORDS)} — **Do:** the exact action and what it unblocks, **Next:**
+  next step after a failure, **Unblock:** smallest unblocking input, **Check:** fastest
+  verification command, **Fix:** repair needed, **See:** where the output lives. Batch
+  multiple [[Needs you]] and [[Decision]] items on a closing line of a long reply.
+- **One scan order for reports.** Use \`What changed → Why → Risk → What to check\` via the
+  icon headings above or bold lead lines. Summarize first; name commands, files, and paths in
+  one line instead of pasting long logs or diffs inline.
+- **Emphasis or Generative UI, never mixed.** When Generative UI is enabled, Emphasis yields
+  any reply containing a top-level \`\`\`ui or \`\`\`app fence so Generative UI owns the reply.
+  In replies with a \`\`\`ui or \`\`\`app fence, write plain Markdown prose around the fence
+  (no \`[[Pills]]\`, which would appear as raw brackets) and never duplicate data in both forms.
+- **Bold sparingly.** Keep pills and markup out of code blocks, paths, commands, and verbatim
+  output; write plain Markdown when the user asks for plain text.`;
 }
