@@ -53,7 +53,7 @@ export const EVIDENCE_WORDS = ["Observed", "Inferred", "Unverified"] as const;
 /** Neutral context words that still carry an icon. */
 export const CONTEXT_WORDS = ["New", "Changed", "Optional"];
 
-/** Explicit action lead-ins rendered as inline icon + bold text (`**Do:**`, `**Next:**`, ...). */
+/** Explicit action lead-ins rendered as outlined action badges (`**Do:**`, `**Next:**`, ...). */
 export const ACTION_WORDS = ["Do", "Next", "Check", "Fix", "Unblock", "See"] as const;
 
 /** Plain Markdown headings that gain a matching Lucide icon and are taught to agents. */

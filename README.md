@@ -17,7 +17,7 @@ A Paseo plugin that renders agent replies as native UI.
 
 - **Pills** `[[Done]]`, `[[Passed 12/12]]`: colored chips with a matching icon and tone (up to 32 characters). Ratios draw a mini bar, zero counts (`[[Failed 0]]`) dim to neutral, unknown words become neutral chips, and mid-prose pills render as bold inline marks (`✓` / `⚠` / `✕`).
 - **Headings** `## Result`, `## Findings`, `## What changed`, `## Why`, `## Risk`, `## What to check`, `## Next`: plain headings whose title matches a known word take a matching icon in the gutter.
-- **Action badges** `**Do:**`, `**Next:**`, `**Check:**`, `**Fix:**`, `**Unblock:**`, `**See:**`: bold action lead-ins render as accent chips on standalone lines or decorated sub-bullets.
+- **Action badges** `**Do:**`, `**Next:**`, `**Check:**`, `**Fix:**`, `**Unblock:**`, `**See:**`: bold action lead-ins render as outlined badges on standalone lines or decorated sub-bullets (distinct from green status pills).
 - **Tables**: GFM tables with matching header and delimiter column counts that contain emphasis syntax become native grids with delimiter alignment; plain GFM tables stay with Paseo Markdown.
 - **Steppers** `setup → build → test`: chains of short tokens draw as chips joined by chevrons, with `✓`/`✗` marks attaching to their step.
 - **Trees**: `├──` and `└──` runs render as one aligned monospace panel.

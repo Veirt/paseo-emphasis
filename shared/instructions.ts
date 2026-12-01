@@ -59,7 +59,7 @@ becomes a stepper, \`▰▰▱▱▱\` becomes a gauge, and \`├──\` runs b
 - **Ground what you verified vs. guessed.** [[Observed]] names the file read or command run;
   [[Inferred]] names the indirect signal; [[Unverified]] states what was not checked and the
   fastest **Check:** command. Never wrap an unverified assumption in [[Done]] or [[Passed]].
-- **Action lead-ins stay text, never pills.** Start each ask on its own line or as a sub-bullet using
+- **Action badges use bold lead-ins, never \`[[Next]]\` pills.** Start each ask on its own line or as a sub-bullet using
   ${actionBadges(ACTION_WORDS)} — **Do:** the exact action and what it unblocks, **Next:**
   next step after a failure, **Unblock:** smallest unblocking input, **Check:** fastest
   verification command, **Fix:** repair needed, **See:** where the output lives. Never write

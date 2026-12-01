@@ -21,7 +21,7 @@ import {
 } from "./emphasis-parts";
 import { gaugeTone, headingSize, markIcon, tinted, toneVisual } from "./emphasis-style";
 import type { RenderKit } from "./emphasis-style";
-import { isPlainProse, splitTreeLine } from "./parse-tokens";
+import { isPlainProse, listRowLayout, splitTreeLine } from "./parse-tokens";
 
 type HeadingBlock = Extract<EmphasisBlock, { type: "heading" }>;
 type ChipsBlock = Extract<EmphasisBlock, { type: "chips" }>;
@@ -95,15 +95,6 @@ export const ChipsBlock = memo(
     prev.kit === next.kit && prev.phase === next.phase && sameChips(prev.block, next.block),
 );
 
-function isInlineLeadItem(item: ListSubItem, compact: boolean): boolean {
-  if (item.tag !== undefined || item.chips.length === 0 || item.chips.length > 3) {
-    return false;
-  }
-  const lead = item.chips.reduce((sum, chip) => sum + chip.label.length + 4, 0);
-  const budget = compact ? 34 : 56;
-  return lead + item.body.length <= budget && isPlainProse(item.body);
-}
-
 function renderListItemRow({
   item,
   ordered,
@@ -121,8 +112,7 @@ function renderListItemRow({
   key: number;
   children?: ReactNode;
 }): ReactNode {
-  const inlineLead = isInlineLeadItem(item, kit.compact);
-  const showGutter = !omitMarkers || !inlineLead;
+  const { inlineLead, showGutter } = listRowLayout(item, omitMarkers, kit.compact);
   const hasHeader = item.chips.length > 0 || item.tag !== undefined;
   return (
     <View key={key} style={kit.styles.listRow}>

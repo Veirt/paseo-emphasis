@@ -5,6 +5,7 @@ import {
   extractLeadPrefix,
   isPlainProse,
   isShortInlineBody,
+  listRowLayout,
   normalizeInlinePills,
   parseGaugePrefix,
   parseIconHeading,
@@ -171,6 +172,28 @@ describe("parseStepperLine & parseGaugePrefix", () => {
     expect(isShortInlineBody("full suite green", false, 2)).toBe(true);
     expect(isShortInlineBody("a".repeat(35), false, 2)).toBe(false);
     expect(isShortInlineBody("short", false, 4)).toBe(false);
+  });
+
+  test("decides per-item inline layout and retains markers for stacked decorated items", () => {
+    const shortItem = { chips: [{ label: "Done", tone: "success" as const }], body: "all green" };
+    const richItem = {
+      chips: [{ label: "Observed", tone: "neutral" as const }],
+      body: "`./lever doctor` reported ok",
+    };
+    const taggedItem = {
+      tag: { label: "BLOCKER", tone: "neutral" as const },
+      chips: [{ label: "Broken", tone: "error" as const }],
+      body: "short",
+    };
+
+    expect(listRowLayout(shortItem, true, false)).toEqual({ inlineLead: true, showGutter: false });
+    expect(listRowLayout(shortItem, true, true)).toEqual({ inlineLead: true, showGutter: false });
+    expect(listRowLayout(richItem, true, false)).toEqual({ inlineLead: false, showGutter: true });
+    expect(listRowLayout(taggedItem, true, false)).toEqual({ inlineLead: false, showGutter: true });
+    expect(listRowLayout({ chips: [], body: "plain" }, true, false)).toEqual({
+      inlineLead: false,
+      showGutter: false,
+    });
   });
 });
 

@@ -9,13 +9,14 @@ When a reply uses emphasis markup, the plugin formats supported elements in plac
   characters). `[[Done]]`, `[[Passed]]`, and `[[Fixed]]` take the success color, `[[Failed]]` and
   `[[Blocked]]` the error color, `[[Costs money]]`, `[[Destructive]]`, and `[[Irreversible]]` a
   filled danger badge, `[[Needs you]]`, `[[Decision]]`, and `[[Unverified]]` the warning color,
-  and unknown words a neutral chip. Synonyms display as one canonical word (`[[completed]]`
-  reads as `[[Done]]`), ratio pills such as `[[Passed 12/12]]` include a mini progress bar, zero
-  counts (`[[Failed 0]]`) dim to neutral, and mid-prose pills fall back to bold inline marks.
+  `[[Observed]]` and `[[Inferred]]` a calm neutral evidence badge, and unknown words a neutral chip.
+  Synonyms display as one canonical word (`[[completed]]` reads as `[[Done]]`), ratio pills such
+  as `[[Passed 12/12]]` include a mini progress bar, zero counts (`[[Failed 0]]`) dim to neutral,
+  and mid-prose pills fall back to bold inline marks.
 - Plain headings matching known words (`## Result`, `## Findings`, `## What changed`, `## Why`,
   `## Risk`, `## What to check`, `## Next`) gain a gutter icon. Action lead-ins (`**Do:**`,
-  `**Next:**`, `**Check:**`, `**Fix:**`, `**Unblock:**`, `**See:**`) render as accent chips on
-  standalone lines or decorated sub-bullets.
+  `**Next:**`, `**Check:**`, `**Fix:**`, `**Unblock:**`, `**See:**`) render as outlined action
+  badges on standalone lines or decorated sub-bullets.
 - Short arrow chains (`setup → build → test ✓`) render as steppers, `▰▰▱▱▱` lines render as
   progress bars, `├──` and `└──` runs render in an aligned monospace panel, leading `✓` and `✗`
   list/table marks take status colors, and GFM tables containing emphasis markup become aligned

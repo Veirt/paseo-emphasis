@@ -1,4 +1,11 @@
-import type { EmphasisTone, GaugeData, PillData, StepData, TagData } from "../shared/emphasis";
+import type {
+  EmphasisTone,
+  GaugeData,
+  ListSubItem,
+  PillData,
+  StepData,
+  TagData,
+} from "../shared/emphasis";
 import { CONTEXT_WORDS, EVIDENCE_WORDS, VOCABULARY } from "../shared/vocabulary";
 import { ACTION_ICONS, LABEL_ICONS, PILL_ICONS, SYNONYMS } from "./emphasis-icons";
 
@@ -528,4 +535,30 @@ export function isShortInlineBody(body: string, hasTag: boolean, chipCount: numb
     return false;
   }
   return isPlainProse(body);
+}
+
+interface ListRowLayout {
+  inlineLead: boolean;
+  showGutter: boolean;
+}
+
+/**
+ * Decides whether a decorated list row renders its chips inline with the body
+ * and whether the list gutter marker should still be shown.
+ */
+export function listRowLayout(
+  item: Pick<ListSubItem, "tag" | "chips" | "body">,
+  omitMarkers: boolean,
+  compact: boolean,
+): ListRowLayout {
+  if (item.tag !== undefined || item.chips.length === 0 || item.chips.length > 3) {
+    return {
+      inlineLead: false,
+      showGutter: !omitMarkers || item.chips.length > 0 || item.tag !== undefined,
+    };
+  }
+  const lead = item.chips.reduce((sum, chip) => sum + chip.label.length + 4, 0);
+  const budget = compact ? 34 : 56;
+  const inlineLead = lead + item.body.length <= budget && isPlainProse(item.body);
+  return { inlineLead, showGutter: !omitMarkers || !inlineLead };
 }

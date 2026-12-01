@@ -38,7 +38,7 @@ export function tinted(color: string, alpha255: number): string {
 
 /**
  * Urgency-calibrated tone colors inspired by Paseo's native `StatusBadge`.
- * `chipVisual` decides whether a tone renders as a filled pill or a quiet inline mark.
+ * `chipVisual` decides whether a tone renders as an alert, state, evidence, action, or taxonomy chip.
  */
 export function toneVisual(tone: EmphasisTone, colors: ThemeColors): ToneVisual {
   const {
@@ -148,6 +148,7 @@ export function chipVisual(chip: PillData, colors: ThemeColors): ChipVisual {
         textWeight: "600",
       };
     case "state":
+    case "taxonomy":
       return {
         background: visual.background,
         border: visual.border,
@@ -170,14 +171,6 @@ export function chipVisual(chip: PillData, colors: ThemeColors): ChipVisual {
         iconColor: visual.foreground,
         textColor: visual.foreground,
         textWeight: "600",
-      };
-    case "taxonomy":
-      return {
-        background: visual.background,
-        border: visual.border,
-        iconColor: visual.foreground,
-        textColor: visual.foreground,
-        textWeight: "500",
       };
   }
 }
