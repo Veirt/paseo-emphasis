@@ -25,12 +25,14 @@
     "check": "bun run typecheck && bun run lint && bun run format:check && bun run test"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
     "@getpaseo/plugin": "0.18.2",
     "@types/react": "~19.2.0",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "react": "19.1.0",
     "react-native": "0.81.5",
+    "tsrs": "^7.1.0-beta.tsrs2",
     "typescript": "^5.9.3",
     "vitest": "^5.1.0",
     "zod": "^4.4.3"
