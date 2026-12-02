@@ -1,4 +1,5 @@
 import type { EmphasisAlign, EmphasisTable, TableCell } from "../shared/emphasis";
+import { parseRatio } from "./emphasis-style";
 import {
   extractLeadPrefix,
   normalizeInlinePills,
@@ -213,4 +214,80 @@ export function parseTableAt(
     return null;
   }
   return { table: { aligns, header, rows }, next: index };
+}
+
+export interface ColumnMetric {
+  weight: number;
+  minWidth: number;
+}
+
+function cellWeight(cell: TableCell): number {
+  switch (cell.kind) {
+    case "markdown":
+      return cell.text.length;
+    case "chips":
+      return (
+        cell.chips.reduce(
+          (sum, chip) => sum + chip.label.length + 4 + (parseRatio(chip.label) ? 6 : 0),
+          0,
+        ) + (cell.text?.length ?? 0)
+      );
+    case "stepper":
+      return cell.steps.reduce((sum, step) => sum + step.label.length + 4, 0);
+    case "gauge":
+      return 10 + (cell.text?.length ?? 0);
+    case "mark":
+      return 4 + (cell.text?.length ?? 0);
+  }
+}
+
+function cellMinWidth(cell: TableCell, compact: boolean): number {
+  const cellPadding = (compact ? 8 : 10) * 2;
+  switch (cell.kind) {
+    case "chips": {
+      const pillPadding = (compact ? 7 : 8) * 2 + 2;
+      const charWidth = compact ? 7.8 : 8.8;
+      let widestPill = 0;
+      for (const chip of cell.chips) {
+        const iconWidth = chip.icon ? (compact ? 17 : 19) : 0;
+        const ratioWidth = parseRatio(chip.label) ? 37 : 0;
+        const pillWidth =
+          pillPadding + iconWidth + Math.ceil(chip.label.length * charWidth) + ratioWidth;
+        if (pillWidth > widestPill) {
+          widestPill = pillWidth;
+        }
+      }
+      return widestPill > 0 ? cellPadding + widestPill : 0;
+    }
+    case "gauge":
+      return cellPadding + 44 + (cell.text ? 28 : 0);
+    case "stepper":
+      return cellPadding + 64;
+    case "mark":
+    case "markdown":
+      return 0;
+  }
+}
+
+/**
+ * Computes proportional flex weights and unbreakable minimum pixel widths per column
+ * so non-wrapping pills and gauges expand their column instead of overlapping neighbors.
+ */
+export function columnMetrics(table: EmphasisTable, compact: boolean): Array<ColumnMetric> {
+  const baseMin = compact ? 76 : 96;
+  const metrics: Array<ColumnMetric> = Array.from(
+    { length: Math.max(table.aligns.length, table.header.length) },
+    () => ({ weight: 6, minWidth: baseMin }),
+  );
+  const grow = (index: number, cell: TableCell) => {
+    const slot = metrics[index];
+    if (!slot) {
+      return;
+    }
+    slot.weight = Math.min(36, Math.max(slot.weight, cellWeight(cell)));
+    slot.minWidth = Math.max(slot.minWidth, cellMinWidth(cell, compact));
+  };
+  table.header.forEach((cell, index) => grow(index, cell));
+  table.rows.forEach((row) => row.forEach((cell, index) => grow(index, cell)));
+  return metrics;
 }

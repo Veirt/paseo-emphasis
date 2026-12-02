@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseTableAt, splitTableCells } from "./parse-table";
+import { columnMetrics, parseTableAt, splitTableCells } from "./parse-table";
 
 describe("splitTableCells", () => {
   test("respects escaped pipes and pipes inside inline code spans", () => {
@@ -45,5 +45,27 @@ describe("parseTableAt", () => {
   test("rejects tables whose header and delimiter column counts differ", () => {
     expect(parseTableAt(["| A | B | C |", "| --- |", "| [[Done]] | b | c |"], 0)).toBeNull();
     expect(parseTableAt(["| A |", "| --- | --- |", "| [[Done]] | b |"], 0)).toBeNull();
+  });
+});
+
+describe("columnMetrics", () => {
+  test("expands minWidth for unbreakable ratio pills so they never overlap adjacent columns", () => {
+    const parsed = parseTableAt(
+      [
+        "| Check | Status | Notes |",
+        "| :--- | :---: | :--- |",
+        "| Typecheck & lint | ✓ | `0` errors |",
+        "| Unit & integration | [[Passed 12/12]] | `320 ms` total |",
+      ],
+      0,
+    );
+    expect(parsed).not.toBeNull();
+    if (!parsed) {
+      return;
+    }
+    const metrics = columnMetrics(parsed.table, false);
+    expect(metrics).toHaveLength(3);
+    expect(metrics[1]?.minWidth).toBeGreaterThanOrEqual(170);
+    expect(metrics[1]?.weight).toBeGreaterThanOrEqual(22);
   });
 });

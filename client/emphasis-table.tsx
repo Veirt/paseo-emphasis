@@ -14,39 +14,9 @@ import { MiniBar, renderChip, renderShortInlineText } from "./emphasis-parts";
 import { renderStepperRow } from "./emphasis-rows";
 import { gaugeTone, markIcon, tinted, toneVisual } from "./emphasis-style";
 import type { RenderKit } from "./emphasis-style";
+import { columnMetrics } from "./parse-table";
+import type { ColumnMetric } from "./parse-table";
 import { isPlainProse } from "./parse-tokens";
-
-function cellWidth(cell: TableCell): number {
-  switch (cell.kind) {
-    case "markdown":
-      return cell.text.length;
-    case "chips":
-      return (
-        cell.chips.reduce((sum, chip) => sum + chip.label.length + 4, 0) + (cell.text?.length ?? 0)
-      );
-    case "stepper":
-      return cell.steps.reduce((sum, step) => sum + step.label.length + 4, 0);
-    case "gauge":
-      return 10 + (cell.text?.length ?? 0);
-    case "mark":
-      return 4 + (cell.text?.length ?? 0);
-  }
-}
-
-/** Natural column weights derived from the longest cell in each column, clamped. */
-function columnWeights(table: EmphasisTableData): Array<number> {
-  const widths: Array<number> = Array.from(
-    { length: Math.max(table.aligns.length, table.header.length) },
-    () => 6,
-  );
-  const grow = (index: number, cell: TableCell) => {
-    const slot = widths[index] ?? 6;
-    widths[index] = Math.min(36, Math.max(slot, cellWidth(cell)));
-  };
-  table.header.forEach((cell, index) => grow(index, cell));
-  table.rows.forEach((row) => row.forEach((cell, index) => grow(index, cell)));
-  return widths;
-}
 
 function rowAlignment(align: EmphasisAlign): ViewStyle | undefined {
   if (align === "center") {
@@ -151,10 +121,10 @@ function CellContent({
   }
 }
 
-function cellBox(weight: number, compact: boolean, align: EmphasisAlign): ViewStyle {
+function cellBox(metric: ColumnMetric, compact: boolean, align: EmphasisAlign): ViewStyle {
   return {
-    flex: weight,
-    minWidth: compact ? 76 : 96,
+    flex: metric.weight,
+    minWidth: metric.minWidth,
     paddingHorizontal: compact ? 8 : 10,
     paddingVertical: compact ? 6 : 8,
     justifyContent: "center",
@@ -174,7 +144,8 @@ export const EmphasisTable = memo(
     phase: EmphasisData["phase"];
   }): ReactNode {
     const { colors, compact } = kit;
-    const weights = useMemo(() => columnWeights(table), [table]);
+    const metrics = useMemo(() => columnMetrics(table, compact), [table, compact]);
+    const fallbackMetric: ColumnMetric = { weight: 6, minWidth: compact ? 76 : 96 };
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={!compact}>
         <View
@@ -193,7 +164,7 @@ export const EmphasisTable = memo(
                 <View
                   key={index}
                   accessibilityRole="header"
-                  style={cellBox(weights[index] ?? 6, compact, align)}
+                  style={cellBox(metrics[index] ?? fallbackMetric, compact, align)}
                 >
                   <CellContent cell={cell} kit={kit} align={align} isHeader phase="complete" />
                 </View>
@@ -218,7 +189,7 @@ export const EmphasisTable = memo(
                   return (
                     <View
                       key={columnIndex}
-                      style={cellBox(weights[columnIndex] ?? 6, compact, align)}
+                      style={cellBox(metrics[columnIndex] ?? fallbackMetric, compact, align)}
                     >
                       <CellContent
                         cell={cell}
