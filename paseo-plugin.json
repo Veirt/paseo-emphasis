@@ -2,6 +2,7 @@
   "id": "emphasis",
   "name": "Emphasis",
   "description": "Renders agent replies written with emphasis markup as native Paseo UI: status pills, icon headings, action badges, steppers, gauges, trees, and tables.",
+  "media": ["assets/comparison.png"],
   "requirements": {
     "paseo": ">=0.18.2"
   }
