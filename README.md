@@ -4,6 +4,8 @@ A Paseo plugin that renders agent replies as native UI.
 
 ![Before and after rendering with paseo-emphasis](assets/comparison.png)
 
+![Before and after table rendering with paseo-emphasis](assets/comparison-table.png)
+
 ```markdown
 [[Investigate]] [[Passed 6/6]] Checks green; one follow-up remains.
 
